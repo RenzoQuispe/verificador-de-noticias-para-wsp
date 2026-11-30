@@ -1,0 +1,208 @@
+# Lexicón estilométrico en español curado manualmente por el equipo (recurso no paramétrico).
+# No proviene de ningún modelo ni lexicón descargado. Las entradas se escriben en minúsculas y
+# sin tildes, porque la comparación se hace sobre texto normalizado de la misma forma.
+# Las entradas con espacios se buscan como frases completas.
+version: 1
+
+polaridad_positiva:
+  - alegria
+  - alegre
+  - feliz
+  - felicidad
+  - exito
+  - exitoso
+  - logro
+  - victoria
+  - triunfo
+  - ganar
+  - gana
+  - beneficio
+  - beneficioso
+  - mejora
+  - mejorar
+  - progreso
+  - avance
+  - esperanza
+  - orgullo
+  - celebra
+  - celebracion
+  - excelente
+  - maravilloso
+  - increible
+  - extraordinario
+  - historico
+  - bueno
+  - buena
+  - positivo
+  - seguro
+  - apoyo
+  - solidaridad
+  - paz
+  - recuperacion
+  - crecimiento
+  - premio
+  - gratis
+  - regalo
+  - bono
+  - cura
+  - milagro
+  - milagroso
+  - salvacion
+  - heroe
+  - gloria
+  - amor
+  - confianza
+  - oportunidad
+  - facil
+  - garantizado
+
+polaridad_negativa:
+  - muerte
+  - muerto
+  - muertos
+  - mata
+  - matar
+  - asesinato
+  - asesino
+  - crimen
+  - delito
+  - fraude
+  - estafa
+  - robo
+  - corrupcion
+  - corrupto
+  - escandalo
+  - crisis
+  - desastre
+  - tragedia
+  - catastrofe
+  - peligro
+  - peligroso
+  - amenaza
+  - miedo
+  - panico
+  - terror
+  - terrible
+  - horrible
+  - grave
+  - alarma
+  - alarmante
+  - enfermedad
+  - virus
+  - contagio
+  - veneno
+  - toxico
+  - cancer
+  - ataque
+  - violencia
+  - guerra
+  - colapso
+  - quiebra
+  - perdida
+  - fracaso
+  - mentira
+  - engano
+  - traicion
+  - odio
+  - victima
+  - destruccion
+  - prohibido
+  - negativo
+  - malo
+  - mala
+  - culpa
+  - vergüenza
+  - verguenza
+  - indignante
+  - indignacion
+  - abuso
+  - conspiracion
+  - complot
+
+intensificadores:
+  - muy
+  - totalmente
+  - absolutamente
+  - completamente
+  - extremadamente
+  - jamas
+  - nunca
+  - siempre
+  - todos
+  - nadie
+  - definitivamente
+  - realmente
+  - demasiado
+  - super
+  - mega
+  - brutal
+  - impactante
+  - impresionante
+  - escalofriante
+  - aterrador
+
+# Expresiones típicas de titulares gancho (clickbait) y de cadenas virales.
+sensacionalismo:
+  - urgente
+  - ultima hora
+  - atencion
+  - alerta
+  - impactante
+  - increible
+  - no vas a creer
+  - no creeras
+  - lo que paso despues
+  - te sorprendera
+  - quedaras impactado
+  - lo que no quieren que sepas
+  - lo que nadie te dice
+  - la verdad oculta
+  - la verdad sobre
+  - secreto
+  - revelan
+  - revelado
+  - filtran
+  - filtrado
+  - exclusivo
+  - confirmado
+  - confirmadisimo
+  - oficial
+  - viral
+  - comparte
+  - compartelo
+  - difunde
+  - difundelo
+  - reenvia
+  - reenvialo
+  - pasalo
+  - que todos sepan
+  - antes de que lo borren
+  - antes de que lo censuren
+  - los medios no lo dicen
+  - los medios callan
+  - nadie habla de esto
+  - despierta
+  - abre los ojos
+  - mira esto
+  - mira lo que
+  - escandalo
+  - bomba
+  - de inmediato
+  - cuidado
+  - ojo
+  - aviso importante
+  - ya es oficial
+  - ultimo minuto
+
+segunda_persona:
+  - tu
+  - tus
+  - te
+  - ti
+  - contigo
+  - usted
+  - ustedes
+  - vos
+  - tuyo
+  - tuya
+  - vosotros

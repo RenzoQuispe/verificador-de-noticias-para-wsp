@@ -1,0 +1,111 @@
+# Infraestructura de desarrollo del verificador de noticias.
+# Los servicios de la aplicación (api y trabajadores) se incorporarán en la Fase 5.
+# Todos los puertos se publican solo en 127.0.0.1 para no exponerlos a la red local.
+
+name: verificador_noticias
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_ADMIN_USUARIO:?Defina POSTGRES_ADMIN_USUARIO en .env}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_CONTRASENA:?Defina POSTGRES_ADMIN_CONTRASENA en .env}
+      POSTGRES_DB: postgres
+      # Variables consumidas por el script de inicialización (solo en el primer arranque del volumen)
+      APLICACION_BD_NOMBRE: ${VERIFICADOR_POSTGRES__BASE_DATOS:?Defina VERIFICADOR_POSTGRES__BASE_DATOS en .env}
+      APLICACION_BD_USUARIO: ${VERIFICADOR_POSTGRES__USUARIO:?Defina VERIFICADOR_POSTGRES__USUARIO en .env}
+      APLICACION_BD_CONTRASENA: ${VERIFICADOR_POSTGRES__CONTRASENA:?Defina VERIFICADOR_POSTGRES__CONTRASENA en .env}
+      MLFLOW_BD_NOMBRE: mlflow
+      MLFLOW_BD_USUARIO: mlflow
+      MLFLOW_BD_CONTRASENA: ${MLFLOW_BD_CONTRASENA:?Defina MLFLOW_BD_CONTRASENA en .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PUERTO_HOST:-5432}:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+      - ./docker/postgres/inicializacion:/docker-entrypoint-initdb.d:ro
+    # Durante la inicialización el servidor temporal solo escucha por socket Unix; comprobar por TCP
+    # garantiza que el servicio no se marque como sano antes de terminar los scripts de arranque.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d mlflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    mem_limit: 1g
+
+  redis:
+    image: redis:8.8.4
+    restart: unless-stopped
+    # La contraseña se escribe en un archivo de configuración incluido en lugar de pasarla como
+    # argumento, para que no aparezca en la línea de comandos del proceso (/proc/<pid>/cmdline).
+    # Se reinvoca docker-entrypoint.sh para que Redis siga ejecutándose sin privilegios de root.
+    command:
+      - sh
+      - -c
+      - >
+        umask 077 &&
+        printf 'requirepass %s\n' "$$REDIS_CONTRASENA" > /tmp/autenticacion.conf &&
+        chown redis:redis /tmp/autenticacion.conf &&
+        exec docker-entrypoint.sh redis-server /usr/local/etc/redis/redis.conf
+        --include /tmp/autenticacion.conf
+    environment:
+      REDIS_CONTRASENA: ${REDIS_CONTRASENA:?Defina REDIS_CONTRASENA en .env}
+      REDISCLI_AUTH: ${REDIS_CONTRASENA}
+    ports:
+      - "127.0.0.1:${REDIS_PUERTO_HOST:-6379}:6379"
+    volumes:
+      - datos_redis:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    mem_limit: 384m
+
+  mlflow:
+    build:
+      context: ./docker/mlflow
+      # En WSL2 el resolvedor DNS del host no es alcanzable desde la red bridge durante el build;
+      # la red del host solo se usa para descargar psycopg2, no en tiempo de ejecución.
+      network: host
+    image: verificador_noticias/mlflow:3.18.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Se lee desde el entorno y no desde --backend-store-uri para no exponer la contraseña
+      # en la línea de comandos del proceso.
+      MLFLOW_BACKEND_STORE_URI: postgresql+psycopg2://mlflow:${MLFLOW_BD_CONTRASENA}@postgres:5432/mlflow
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      # El ejecutor de trabajos de MLflow (evaluaciones GenAI) lanza procesos adicionales que
+      # superan el límite de memoria; el proyecto no lo necesita.
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
+      DO_NOT_TRACK: "true"
+    # Con --serve-artifacts los clientes suben artefactos por HTTP; no necesitan acceso al volumen.
+    command: >
+      mlflow server
+      --serve-artifacts
+      --artifacts-destination /mlflow/artefactos
+      --host 0.0.0.0
+      --port 5000
+      --workers 1
+      --allowed-hosts "localhost,localhost:*,127.0.0.1,127.0.0.1:*,mlflow,mlflow:*"
+    ports:
+      - "127.0.0.1:${MLFLOW_PUERTO_HOST:-5000}:5000"
+    volumes:
+      - artefactos_mlflow:/mlflow/artefactos
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 1g
+
+volumes:
+  datos_postgres:
+  datos_redis:
+  artefactos_mlflow:

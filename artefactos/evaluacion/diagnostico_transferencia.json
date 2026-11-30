@@ -1,0 +1,19 @@
+{
+  "brecha_idioma": {
+    "pares_evaluados": 1000,
+    "correlacion_pearson": 0.7405427456391955,
+    "correlacion_spearman": 0.7234938874938875,
+    "misma_decision": 0.771,
+    "diferencia_absoluta_media": 0.0964977191761136
+  },
+  "brecha_dominio": {
+    "probabilidad_media_origen": 0.5150146411936749,
+    "desviacion_origen": 0.20008572353053408,
+    "probabilidad_media_destino": 0.6127632171650168,
+    "desviacion_destino": 0.10146125753068025,
+    "probabilidad_media_destino_veridicas": 0.6095991437895256,
+    "probabilidad_media_destino_falsas": 0.615949651483091,
+    "fraccion_destino_predicha_falsa": 0.8961267605633803,
+    "roc_auc_destino": 0.5204637034281818
+  }
+}

@@ -1,0 +1,409 @@
+"""Línea de comandos del proyecto: `uv run verificador <comando>`.
+
+Comandos de la Fase 2:
+    descargar-datos         descarga los datasets públicos y verifica sus sumas SHA-256
+    preparar-datos          limpia, deduplica y particiona los datasets
+    entrenar-tokenizadores  entrena desde cero los tokenizadores de la Rama A y la Rama B
+    entrenar-gatekeeper     construye el conjunto del Gatekeeper, lo entrena y lo evalúa
+
+Comandos de la Fase 3:
+    entrenar-lineas-base    TF-IDF + regresión logística y los controles de longitud y estilometría
+    entrenar-rama-a         BiGRU con atención y estilometría, desde cero en español
+    preentrenar-rama-b      preentrenamiento bilingüe propio (TLM + contrastiva + MLM)
+    entrenar-rama-b         ajuste del clasificador: cero disparo (LIAR) o adaptación en español
+    entrenar-referencia-xlmr  techo de referencia XLM-R (requiere el extra "referencia" y GPU)
+    evaluar-comparacion     tabla comparativa, brechas de transferencia y gráficos
+    diagnosticar-transferencia  separa la brecha de idioma de la brecha de dominio (Rama B)
+"""
+
+import argparse
+import json
+import logging
+import sys
+from pathlib import Path
+
+import pandas as pd
+import torch
+
+from verificador_noticias.configuracion.ajustes import Ajustes, obtener_ajustes
+from verificador_noticias.configuracion.registro import configurar_registro
+from verificador_noticias.dominio.puertos.registro_experimentos import (
+    RegistroExperimentos,
+    RegistroExperimentosNulo,
+)
+from verificador_noticias.entrenamiento.datos.cargadores import cargar_oraciones_monolingues
+from verificador_noticias.entrenamiento.datos.fuentes import FUENTES_DISPONIBLES, descargar_fuentes
+from verificador_noticias.entrenamiento.datos.preparacion import preparar_conjuntos
+from verificador_noticias.entrenamiento.evaluacion.diagnostico_transferencia import (
+    diagnosticar_transferencia,
+)
+from verificador_noticias.entrenamiento.evaluacion.informe import generar_informe_comparativo
+from verificador_noticias.entrenamiento.experimentos import (
+    cargar_conjuntos_espanol,
+    ejecutar_ajuste_rama_b,
+    ejecutar_modelo_sklearn,
+    ejecutar_preentrenamiento_rama_b,
+    ejecutar_rama_a,
+)
+from verificador_noticias.entrenamiento.gatekeeper import (
+    FuentesGatekeeper,
+    cargar_mensajes_reales,
+    cargar_plantillas,
+    construir_conjunto_gatekeeper,
+    entrenar_gatekeeper,
+)
+from verificador_noticias.entrenamiento.reproducibilidad import fijar_semillas
+from verificador_noticias.entrenamiento.tokenizadores import (
+    entrenar_tokenizador_bpe,
+    entrenar_tokenizador_unigram_compartido,
+)
+from verificador_noticias.inferencia.predictores import PredictorRamaB
+from verificador_noticias.modelos.linea_base import (
+    construir_pipeline_control_longitud,
+    construir_pipeline_solo_estilometria,
+    construir_pipeline_tfidf,
+)
+from verificador_noticias.procesamiento_texto.limpieza import limpiar_texto
+from verificador_noticias.procesamiento_texto.tokenizacion import TokenizadorPropio
+
+registrador = logging.getLogger("verificador_noticias.cli")
+
+
+def _crear_registro_experimentos(ajustes: Ajustes, sin_mlflow: bool) -> RegistroExperimentos:
+    if sin_mlflow:
+        return RegistroExperimentosNulo()
+    # Importación diferida: el resto de comandos no requiere el cliente de MLflow.
+    from verificador_noticias.infraestructura.seguimiento.registro_mlflow import (
+        RegistroExperimentosMlflow,
+    )
+
+    return RegistroExperimentosMlflow(
+        ajustes.mlflow.uri_seguimiento, ajustes.mlflow.nombre_experimento
+    )
+
+
+def _rutas(ajustes: Ajustes) -> dict[str, Path]:
+    datos = ajustes.aprendizaje.directorio_datos
+    artefactos = ajustes.aprendizaje.directorio_artefactos
+    return {
+        "crudos": datos / "crudos",
+        "procesados": datos / "procesados",
+        "etiquetado": datos / "etiquetado",
+        "tokenizadores": artefactos / "tokenizadores",
+        "gatekeeper": artefactos / "gatekeeper",
+        "modelos": artefactos / "modelos",
+        "predicciones": artefactos / "predicciones",
+        "evaluacion": artefactos / "evaluacion",
+    }
+
+
+def comando_descargar_datos(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    descargar_fuentes(argumentos.fuentes, _rutas(ajustes)["crudos"])
+
+
+def comando_preparar_datos(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    resumen = preparar_conjuntos(
+        rutas["crudos"], rutas["procesados"], ajustes.aprendizaje.semilla_global
+    )
+    registrador.info("Preparación completada: %s", json.dumps(resumen, ensure_ascii=False))
+
+
+def comando_entrenar_tokenizadores(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    semilla = ajustes.aprendizaje.semilla_global
+    entrenamiento_espanol = pd.read_parquet(
+        rutas["procesados"] / "espanol" / "entrenamiento.parquet"
+    )
+    tokenizador_rama_a = entrenar_tokenizador_bpe(
+        entrenamiento_espanol["texto"].tolist(), semilla=semilla
+    )
+    tokenizador_rama_a.guardar(rutas["tokenizadores"] / "rama_a")
+
+    entrenamiento_liar = pd.read_parquet(rutas["procesados"] / "liar" / "entrenamiento.parquet")
+    paralelo = pd.read_parquet(rutas["procesados"] / "paralelo" / "news_commentary.parquet")
+    tokenizador_rama_b = entrenar_tokenizador_unigram_compartido(
+        {
+            "en": [*entrenamiento_liar["texto"], *paralelo["texto_en"]],
+            "es": paralelo["texto_es"].tolist(),
+        },
+        semilla=semilla,
+    )
+    tokenizador_rama_b.guardar(rutas["tokenizadores"] / "rama_b")
+    registrador.info(
+        "Tokenizadores guardados: Rama A con %d fichas, Rama B con %d fichas",
+        tokenizador_rama_a.tamano_vocabulario,
+        tokenizador_rama_b.tamano_vocabulario,
+    )
+
+
+def comando_entrenar_gatekeeper(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    semilla = ajustes.aprendizaje.semilla_global
+    entrenamiento_espanol = pd.read_parquet(
+        rutas["procesados"] / "espanol" / "entrenamiento.parquet"
+    )
+    paralelo = pd.read_parquet(rutas["procesados"] / "paralelo" / "news_commentary.parquet")
+    fuentes = FuentesGatekeeper(
+        titulares_corpus=list(
+            zip(entrenamiento_espanol["id_registro"], entrenamiento_espanol["titular"], strict=True)
+        ),
+        cuerpos_corpus=list(
+            zip(entrenamiento_espanol["id_registro"], entrenamiento_espanol["cuerpo"], strict=True)
+        ),
+        oraciones_news_commentary_es=paralelo["texto_es"].tolist(),
+        oraciones_tatoeba_es=[
+            limpiar_texto(oracion)
+            for oracion in cargar_oraciones_monolingues(rutas["crudos"] / "tatoeba" / "tatoeba.es")
+        ],
+    )
+    conjunto = construir_conjunto_gatekeeper(fuentes, cargar_plantillas(), semilla)
+    mensajes_reales = cargar_mensajes_reales(rutas["etiquetado"] / "gatekeeper_mensajes_reales.csv")
+    if mensajes_reales is None:
+        registrador.warning(
+            "Sin mensajes reales etiquetados: se evalúa solo con validación por grupos y control"
+        )
+
+    registro = _crear_registro_experimentos(ajustes, argumentos.sin_mlflow)
+    with registro.iniciar_ejecucion("gatekeeper"):
+        resultado = entrenar_gatekeeper(conjunto, semilla, mensajes_reales)
+        resultado.clasificador.guardar(rutas["gatekeeper"])
+        registro.registrar_etiquetas({"componente": "gatekeeper", "fase": "2"})
+        registro.registrar_parametros(resultado.parametros)
+        registro.registrar_metricas(resultado.metricas)
+        registro.registrar_artefactos(rutas["gatekeeper"])
+    for nombre, valor in sorted(resultado.metricas.items()):
+        registrador.info("%s = %.4f", nombre, valor)
+
+
+MODELOS_SKLEARN = {
+    "linea_base_tfidf": (
+        "TF-IDF de unigramas y bigramas con regresión logística (línea base del informe)",
+        construir_pipeline_tfidf,
+    ),
+    "control_longitud": (
+        "Control de atajos: regresión logística sobre la longitud del texto",
+        construir_pipeline_control_longitud,
+    ),
+    "control_estilometria": (
+        "Control de atajos: regresión logística sobre los 16 rasgos estilométricos",
+        construir_pipeline_solo_estilometria,
+    ),
+}
+
+
+def comando_entrenar_lineas_base(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    conjuntos = cargar_conjuntos_espanol(rutas["procesados"])
+    registro = _crear_registro_experimentos(ajustes, argumentos.sin_mlflow)
+    for nombre, (descripcion, constructor) in MODELOS_SKLEARN.items():
+        with registro.iniciar_ejecucion(nombre):
+            registro.registrar_etiquetas(
+                {"componente": nombre, "fase": "3", "familia": "linea_base"}
+            )
+            ejecutar_modelo_sklearn(
+                nombre,
+                descripcion,
+                constructor,
+                conjuntos,
+                ajustes.aprendizaje.semilla_global,
+                rutas["modelos"] / nombre,
+                rutas["predicciones"],
+                registro,
+            )
+
+
+def comando_entrenar_rama_a(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    conjuntos = cargar_conjuntos_espanol(rutas["procesados"])
+    tokenizador = TokenizadorPropio.cargar(rutas["tokenizadores"] / "rama_a")
+    registro = _crear_registro_experimentos(ajustes, argumentos.sin_mlflow)
+    with registro.iniciar_ejecucion("rama_a_bigru"):
+        registro.registrar_etiquetas(
+            {"componente": "rama_a_bigru", "fase": "3", "familia": "rama_a"}
+        )
+        ejecutar_rama_a(
+            conjuntos,
+            tokenizador,
+            ajustes.aprendizaje.semilla_global,
+            rutas["modelos"] / "rama_a_bigru",
+            rutas["predicciones"],
+            registro,
+        )
+
+
+def _cargar_liar_y_paralelo(rutas: dict[str, Path]) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+    conjuntos_liar = {
+        nombre: pd.read_parquet(rutas["procesados"] / "liar" / f"{nombre}.parquet")
+        for nombre in ("entrenamiento", "validacion", "prueba")
+    }
+    pares = pd.read_parquet(rutas["procesados"] / "paralelo" / "news_commentary.parquet")
+    return conjuntos_liar, pares
+
+
+def comando_preentrenar_rama_b(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    conjuntos_liar, pares = _cargar_liar_y_paralelo(rutas)
+    registro = _crear_registro_experimentos(ajustes, argumentos.sin_mlflow)
+    with registro.iniciar_ejecucion("rama_b_preentrenamiento"):
+        registro.registrar_etiquetas(
+            {"componente": "rama_b_preentrenamiento", "fase": "3", "familia": "rama_b"}
+        )
+        resultado = ejecutar_preentrenamiento_rama_b(
+            TokenizadorPropio.cargar(rutas["tokenizadores"] / "rama_b"),
+            pares,
+            conjuntos_liar["entrenamiento"]["texto"].tolist(),
+            ajustes.aprendizaje.semilla_global,
+            argumentos.pasos,
+            rutas["modelos"] / "rama_b_codificador",
+            registro,
+        )
+    registrador.info(
+        "Preentrenamiento: %.3f s por paso, recuperación final %s",
+        resultado.segundos_por_paso,
+        resultado.metricas_recuperacion,
+    )
+
+
+def comando_entrenar_rama_b(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    conjuntos_liar, pares = _cargar_liar_y_paralelo(rutas)
+    registro = _crear_registro_experimentos(ajustes, argumentos.sin_mlflow)
+    for modo in argumentos.modos:
+        with registro.iniciar_ejecucion(f"rama_b_{modo}"):
+            registro.registrar_etiquetas(
+                {"componente": f"rama_b_{modo}", "fase": "3", "familia": "rama_b"}
+            )
+            ejecutar_ajuste_rama_b(
+                modo,
+                TokenizadorPropio.cargar(rutas["tokenizadores"] / "rama_b"),
+                rutas["modelos"] / "rama_b_codificador",
+                cargar_conjuntos_espanol(rutas["procesados"]),
+                conjuntos_liar,
+                pares,
+                ajustes.aprendizaje.semilla_global,
+                rutas["modelos"],
+                rutas["predicciones"],
+                registro,
+            )
+
+
+def comando_entrenar_referencia_xlmr(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    # Importación diferida: transformers solo se instala con el extra "referencia".
+    from verificador_noticias.referencia_preentrenada.xlmr import ejecutar_referencia_xlmr
+
+    rutas = _rutas(ajustes)
+    for modo in argumentos.modos:
+        ejecutar_referencia_xlmr(
+            modo, rutas["procesados"], rutas["predicciones"], ajustes.aprendizaje.semilla_global
+        )
+
+
+def comando_evaluar_comparacion(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    registro = _crear_registro_experimentos(ajustes, argumentos.sin_mlflow)
+    with registro.iniciar_ejecucion("comparacion_modelos"):
+        registro.registrar_etiquetas({"componente": "comparacion", "fase": "3"})
+        resumen = generar_informe_comparativo(
+            rutas["predicciones"], rutas["evaluacion"], ajustes.aprendizaje.semilla_global
+        )
+        registro.registrar_artefactos(rutas["evaluacion"])
+    registrador.info("Informe comparativo en %s", rutas["evaluacion"])
+    print(resumen)
+
+
+def comando_diagnosticar_transferencia(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    rutas = _rutas(ajustes)
+    conjuntos_liar, pares = _cargar_liar_y_paralelo(rutas)
+    predictor = PredictorRamaB.cargar(rutas["modelos"] / "rama_b_cero_disparo")
+    resultado = diagnosticar_transferencia(
+        predictor,
+        pares,
+        conjuntos_liar["prueba"],
+        cargar_conjuntos_espanol(rutas["procesados"])["prueba_fakedes"],
+        ajustes.aprendizaje.semilla_global,
+    )
+    rutas["evaluacion"].mkdir(parents=True, exist_ok=True)
+    (rutas["evaluacion"] / "diagnostico_transferencia.json").write_text(
+        json.dumps(resultado, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    print(json.dumps(resultado, indent=2, ensure_ascii=False))
+
+
+def construir_analizador() -> argparse.ArgumentParser:
+    analizador = argparse.ArgumentParser(
+        prog="verificador", description="Herramientas de datos y entrenamiento del verificador."
+    )
+    subcomandos = analizador.add_subparsers(dest="comando", required=True)
+
+    descargar = subcomandos.add_parser("descargar-datos", help="Descarga los datasets públicos")
+    descargar.add_argument(
+        "--fuentes", nargs="+", default=list(FUENTES_DISPONIBLES), choices=list(FUENTES_DISPONIBLES)
+    )
+    descargar.set_defaults(funcion=comando_descargar_datos)
+
+    subcomandos.add_parser("preparar-datos", help="Limpia y particiona los datos").set_defaults(
+        funcion=comando_preparar_datos
+    )
+    subcomandos.add_parser(
+        "entrenar-tokenizadores", help="Entrena los tokenizadores desde cero"
+    ).set_defaults(funcion=comando_entrenar_tokenizadores)
+
+    gatekeeper = subcomandos.add_parser("entrenar-gatekeeper", help="Entrena el Gatekeeper")
+    gatekeeper.add_argument("--sin-mlflow", action="store_true", help="No registrar en MLflow")
+    gatekeeper.set_defaults(funcion=comando_entrenar_gatekeeper)
+
+    for nombre_comando, funcion, ayuda in (
+        ("entrenar-lineas-base", comando_entrenar_lineas_base, "Línea base TF-IDF y controles"),
+        ("entrenar-rama-a", comando_entrenar_rama_a, "Rama A: BiGRU con atención"),
+    ):
+        subcomando = subcomandos.add_parser(nombre_comando, help=ayuda)
+        subcomando.add_argument("--sin-mlflow", action="store_true", help="No registrar en MLflow")
+        subcomando.set_defaults(funcion=funcion)
+
+    preentrenar = subcomandos.add_parser("preentrenar-rama-b", help="Preentrenamiento bilingüe")
+    preentrenar.add_argument("--pasos", type=int, default=3_000, help="Pasos de optimización")
+    preentrenar.add_argument("--sin-mlflow", action="store_true", help="No registrar en MLflow")
+    preentrenar.set_defaults(funcion=comando_preentrenar_rama_b)
+
+    rama_b = subcomandos.add_parser("entrenar-rama-b", help="Ajuste del clasificador de la Rama B")
+    rama_b.add_argument(
+        "--modos",
+        nargs="+",
+        default=["cero_disparo", "espanol"],
+        choices=["cero_disparo", "espanol"],
+    )
+    rama_b.add_argument("--sin-mlflow", action="store_true", help="No registrar en MLflow")
+    rama_b.set_defaults(funcion=comando_entrenar_rama_b)
+
+    referencia = subcomandos.add_parser("entrenar-referencia-xlmr", help="Techo XLM-R (Colab)")
+    referencia.add_argument(
+        "--modos",
+        nargs="+",
+        default=["espanol", "cero_disparo"],
+        choices=["espanol", "cero_disparo"],
+    )
+    referencia.set_defaults(funcion=comando_entrenar_referencia_xlmr)
+
+    comparacion = subcomandos.add_parser("evaluar-comparacion", help="Tabla comparativa y gráficos")
+    comparacion.add_argument("--sin-mlflow", action="store_true", help="No registrar en MLflow")
+    comparacion.set_defaults(funcion=comando_evaluar_comparacion)
+
+    subcomandos.add_parser(
+        "diagnosticar-transferencia", help="Brecha de idioma frente a brecha de dominio"
+    ).set_defaults(funcion=comando_diagnosticar_transferencia)
+    return analizador
+
+
+def main(argumentos_linea: list[str] | None = None) -> int:
+    argumentos = construir_analizador().parse_args(argumentos_linea)
+    ajustes = obtener_ajustes()
+    configurar_registro(ajustes.nivel_registro, ajustes.registro_formato_json)
+    fijar_semillas(ajustes.aprendizaje.semilla_global)
+    torch.set_num_threads(ajustes.aprendizaje.hilos_torch)
+    argumentos.funcion(argumentos, ajustes)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
