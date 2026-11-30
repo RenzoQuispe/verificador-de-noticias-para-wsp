@@ -57,8 +57,8 @@ Hallazgos principales:
 ## Primeros pasos
 
 ```bash
-git clone <url-del-repositorio> proyecto-final-ia-20262
-cd proyecto-final-ia-20262
+git clone https://github.com/RenzoQuispe/verificador-de-noticias-para-wsp.git
+cd verificador-de-noticias-para-wsp
 
 cp .env.example .env          # reemplace TODOS los valores "cambiar_..." (ver abajo)
 make instalar                 # uv sync: crea .venv e instala dependencias (PyTorch solo CPU)

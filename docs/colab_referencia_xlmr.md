@@ -9,8 +9,8 @@ entorno local y se evalúan con el mismo código que las ramas desde cero.
 `Entorno de ejecución → Cambiar tipo de entorno de ejecución → T4 GPU`.
 
 ```python
-# Clonar el repositorio del equipo (si es privado, usar un token de acceso personal de GitHub).
-!git clone <url-del-repositorio> /content/proyecto
+# Clonar el repositorio público del proyecto.
+!git clone https://github.com/RenzoQuispe/verificador-de-noticias-para-wsp.git /content/proyecto
 %cd /content/proyecto
 
 # Colab ya trae PyTorch con CUDA: se instala el proyecto sin dependencias para no reemplazarlo.
