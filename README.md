@@ -19,6 +19,7 @@ fuera de `referencia_preentrenada/` cargue pesos externos.
 
 Documentación:
 
+- [docs/plan_fases.md](docs/plan_fases.md): fases de desarrollo, estado, cronograma hasta el 9/12 y tareas del equipo.
 - [docs/arquitectura.md](docs/arquitectura.md): capas, flujo de un mensaje, decisiones y protocolo de evaluación.
 - [datos/README.md](datos/README.md): fuentes, licencias y decisiones de preparación de datos.
 - [docs/colab_referencia_xlmr.md](docs/colab_referencia_xlmr.md): entrenamiento de XLM-R en Colab.
@@ -122,6 +123,8 @@ make pruebas-integracion   # pruebas de humo contra PostgreSQL, Redis y MLflow
 ```
 
 ## Estado del proyecto
+
+Detalle de cada fase, criterios de aceptación y cronograma en [docs/plan_fases.md](docs/plan_fases.md).
 
 - [x] Fase 1: arquitectura y entorno base.
 - [x] Fase 2: preprocesamiento, estilometría, tokenizadores desde cero y Gatekeeper.
