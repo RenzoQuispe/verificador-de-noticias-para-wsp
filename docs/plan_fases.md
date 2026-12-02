@@ -11,8 +11,8 @@ Plan de desarrollo incremental del verificador. Cada fase termina con un hito ve
 | 1 | Arquitectura y entorno base | ✅ Completa | 29/11 |
 | 2 | Preprocesamiento, tokenización desde cero y Gatekeeper | ✅ Completa | 29/11 |
 | 3 | Modelos PyTorch y evaluación comparativa | ✅ Completa (falta XLM-R en Colab) | 30/11 |
-| 4 | Verificación externa, contexto y motor de fusión | ⏳ Siguiente | 2/12 – 3/12 |
-| 5 | API, trabajadores asíncronos e integración con WhatsApp | Pendiente | 4/12 – 5/12 |
+| 4 | Verificación externa, contexto y motor de fusión | ✅ Completa | 2/12 |
+| 5 | API, trabajadores asíncronos e integración con WhatsApp | ⏳ Siguiente | 3/12 – 5/12 |
 | Cierre | Pruebas de punta a punta, demo, análisis de errores, informe | Pendiente | 6/12 – 8/12 |
 
 ## Fase 1: arquitectura y entorno base ✅
@@ -72,31 +72,53 @@ figuras; todo queda registrado en MLflow.
 
 Pendiente: entrenar XLM-R en Colab y copiar sus predicciones a `artefactos/predicciones/`.
 
-## Fase 4: verificación externa, contexto y motor de fusión ⏳
+## Fase 4: verificación externa, contexto y motor de fusión ✅
 
 **Objetivo:** complementar la señal lingüística con evidencia externa y producir un veredicto
-explicable.
+explicable. Comando: `uv run verificador verificar "texto"` (`--sin-red`, `--sin-cache`, `--json`).
 
-Alcance previsto:
+Entregado:
 
-1. **Palabras clave y entidades:** extracción por reglas y listas de nombres (instituciones,
-   personas públicas, lugares y fechas), sin modelos preentrenados.
-2. **Búsqueda externa:** consultas con `ddgs` y lectura de RSS de medios y verificadores
-   (OjoPúblico, Andina, RPP, AFP Factual…); extracción de texto con `trafilatura`.
-3. **Consenso:** clasificar la evidencia en consenso, contradicción o ausencia de cobertura.
-4. **Validación de enlaces:** lista de dominios confiables, detección de suplantación
-   (*typosquatting*) y antigüedad del dominio (RDAP; si no existe, primer certificado TLS o
-   primera captura del Wayback Machine). Protección contra SSRF al descargar enlaces.
-5. **Caché de cadenas repetidas:** hash exacto y vector de n-gramas de caracteres en pgvector,
-   con fecha, fuentes y vigencia del veredicto.
-6. **Motor de decisión:** fusión de las probabilidades de los modelos y la evidencia externa,
-   nivel de confianza, términos más influyentes (atención y gradiente × entrada) y fuentes.
+1. **Entidades y palabras clave** por reglas y listas curadas (`procesamiento_texto/extraccion_entidades.py`,
+   `recursos/entidades_es.yaml`): instituciones, lugares, nombres propios, fechas, cifras y enlaces;
+   excluye palabras gancho, verbos de reporte y días para formar consultas útiles.
+2. **Búsqueda externa:** noticias y web con `ddgs`, 13 RSS de medios y verificadores comprobados el
+   2/12, extracción con `trafilatura`.
+3. **Consenso** (`dominio/servicios/consenso.py`): relevancia por palabras distintivas y raíces
+   aproximadas, postura por marcadores de desmentido (con negación) y una evidencia por dominio.
+4. **Enlaces** (`dominio/servicios/validacion_enlaces.py`): catálogo de fuentes, suplantación de
+   dominios, sitios satíricos derivados del corpus, acortadores, IP, punycode y antigüedad del
+   dominio (RDAP; si no existe, primera captura del Wayback Machine).
+5. **Caché de cadenas repetidas** en pgvector (migración `0001`): huella exacta y vector de
+   n-gramas confirmado por contención de palabras; solo reutiliza si coinciden la versión del
+   verificador y los dominios enlazados. Dimensión y umbrales elegidos con un experimento sobre
+   1 400 noticias perturbadas (top-1 = 100 %, recuperación 99,3 %).
+6. **Motor de decisión** (`dominio/servicios/motor_decision.py`): fusión en espacio logit con
+   reglas documentadas; cada modelo pesa (ROC-AUC de validación − 0,5), por lo que la Rama B cero
+   disparo casi no influye. Nivel de confianza, razones y términos influyentes (contribuciones
+   exactas de TF-IDF y atención de la Rama A).
+7. **Seguridad:** cliente HTTP contra SSRF que fija la conexión a la IP validada (cierra el DNS
+   rebinding) conservando Host y SNI, límite de tamaño, redirecciones validadas y entrada truncada
+   a 10 000 caracteres.
 
-Criterios de aceptación:
+Criterios de aceptación cumplidos:
 
-- Pruebas unitarias del motor de decisión y del validador de dominios sin red (adaptadores simulados).
-- Pruebas de integración del caché contra PostgreSQL con pgvector.
-- Un caso de punta a punta produce un veredicto con confianza, evidencia y explicación en español.
+- 58 pruebas nuevas sin red (adaptadores simulados) y prueba de integración del caché contra
+  PostgreSQL con pgvector.
+- Casos de punta a punta con búsqueda real: un titular verdadero del día se corrige de 66 % a 10 %
+  de falsedad con el respaldo de Andina, El Peruano y Gestión; un bulo con enlace que imita a
+  El Comercio sube a 96 %; una cadena inventada sin cobertura queda en 90 %.
+
+Limitaciones conocidas:
+
+- La búsqueda web de DuckDuckGo responde HTTP 202 (bloqueo antiautomatización) tras varias
+  consultas seguidas; la búsqueda de noticias sigue funcionando y el análisis continúa sin ella.
+- La República, OjoPúblico, AFP Factual y EFE no ofrecen RSS accesible; Newtral rechaza agentes
+  identificados y se respeta.
+- La suplantación de nombres muy cortos (rpp, bbc) solo se detecta por igualdad o prefijo, para no
+  generar falsas alarmas.
+- Los pesos de la fusión son reglas justificadas, no aprendidas: no hay datos etiquetados con
+  evidencia web. Calibrarlos con los mensajes reales del equipo es trabajo futuro.
 
 ## Fase 5: API, trabajadores asíncronos e integración con WhatsApp
 

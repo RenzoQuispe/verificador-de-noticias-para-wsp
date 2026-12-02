@@ -1,11 +1,12 @@
 # Atajos de desarrollo. Ejecute "make ayuda" para ver los objetivos disponibles.
-.PHONY: ayuda instalar infraestructura detener pruebas pruebas-integracion calidad requisitos \
+.PHONY: ayuda instalar infraestructura migraciones detener pruebas pruebas-integracion calidad requisitos \
 	datos tokenizadores gatekeeper modelos evaluacion pipeline
 
 ayuda:
 	@echo "Entorno"
 	@echo "  instalar             Instala dependencias con uv"
 	@echo "  infraestructura      Levanta PostgreSQL, Redis y MLflow"
+	@echo "  migraciones          Aplica las migraciones de la base de datos (Alembic)"
 	@echo "  detener              Detiene los servicios sin borrar volúmenes"
 	@echo "Calidad"
 	@echo "  pruebas              Ejecuta las pruebas unitarias"
@@ -25,6 +26,9 @@ instalar:
 
 infraestructura:
 	docker compose up -d --build --wait
+
+migraciones:
+	uv run alembic upgrade head
 
 detener:
 	docker compose stop

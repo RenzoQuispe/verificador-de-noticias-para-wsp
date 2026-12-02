@@ -7,6 +7,7 @@ proyecto-final-ia-20262/
 ├── pyproject.toml, uv.lock, requirements.txt   dependencias (uv.lock es la fuente exacta)
 ├── Makefile                                    atajos: entorno, calidad y pipeline experimental
 ├── docker-compose.yml                          PostgreSQL + pgvector, Redis, MLflow
+├── alembic.ini, migraciones/                   migraciones de la base de datos (tabla del caché)
 ├── docker/
 │   ├── mlflow/Dockerfile                       imagen oficial de MLflow con psycopg2
 │   ├── postgres/inicializacion/                roles, bases y extensiones (vector, pg_trgm)
@@ -35,11 +36,12 @@ proyecto-final-ia-20262/
 │   ├── infraestructura/
 │   │   ├── whatsapp/                           WhatsApp Cloud API (y Evolution API opcional)
 │   │   ├── cola/                               Redis Streams
-│   │   ├── persistencia/                       SQLAlchemy asíncrono, pgvector, Alembic
-│   │   ├── busqueda_web/                       ddgs, RSS, trafilatura, antigüedad de dominios
+│   │   ├── persistencia/                       SQLAlchemy asíncrono, repositorio del caché pgvector
+│   │   ├── busqueda_web/                       ddgs, RSS, trafilatura, antigüedad, catálogo de fuentes
+│   │   ├── seguridad/                          cliente HTTP contra SSRF (IP fijada, Host y SNI)
 │   │   ├── ocr/                                Tesseract
 │   │   └── seguimiento/                        adaptador de MLflow
-│   └── puntos_entrada/                         cli (comando "verificador"), api, trabajadores
+│   └── puntos_entrada/                         cli ("verificador"), ensamblaje, api, trabajadores
 └── tests/
     ├── unitarios/                              sin servicios externos
     └── integracion/                            contra docker compose (marcador "integracion")
@@ -151,3 +153,25 @@ modelos se dimensionan para entrenarse en CPU en minutos u horas, no días.
 - **Cabeza de lenguaje solo en posiciones enmascaradas:** el preentrenamiento de la Rama B pasó
   de unos 13 a 1,8 segundos por paso.
 - **8 hilos de PyTorch:** con 16 hilos los modelos pequeños se vuelven más lentos por contención.
+
+## Verificación externa y motor de decisión (Fase 4)
+
+```text
+texto ─► caché (huella exacta │ vector + contención, misma versión y mismos dominios) ─► respuesta
+   │
+   ├─► modelos (TF-IDF, Rama A, Rama B) ─► probabilidad lingüística ponderada por ROC-AUC − 0,5
+   ├─► entidades ─► consultas ─► ddgs (noticias + web) y RSS ─► consenso (respalda/contradice)
+   └─► enlaces ─► catálogo, suplantación, antigüedad (RDAP → Wayback)
+                                   │
+                   motor de decisión (espacio logit) ─► veredicto, confianza, razones, fuentes
+```
+
+| Decisión | Motivo |
+| --- | --- |
+| Fusión por reglas en espacio logit, cada modelo centrado en su propio umbral | Sin datos etiquetados con evidencia web no hay con qué aprender la fusión; las reglas quedan explícitas en `ParametrosFusion` |
+| Peso de cada modelo = ROC-AUC de validación − 0,5 | Un modelo sin poder discriminante (Rama B cero disparo, AUC 0,56) casi no influye |
+| Relevancia por palabras distintivas (sin lugares ni verbos de reporte) y raíces de 5 letras | Evita que cualquier nota de "Lima" cuente como evidencia y une conjugaciones (prohíbe/prohíba) |
+| Una evidencia por dominio | Varias notas del mismo medio no son fuentes independientes |
+| Postura por marcadores de desmentido, con negación ("no es falso") | Transparente y explicable; un modelo de inferencia textual exigiría pesos preentrenados |
+| Caché en dos etapas con compatibilidad de versión y enlaces | Un veredicto ajeno reutilizado es el peor error posible del caché |
+| Cliente HTTP con IP fijada, Host y SNI | Cierra el SSRF por DNS rebinding sin perder la validación del certificado |

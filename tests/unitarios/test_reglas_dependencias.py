@@ -36,6 +36,8 @@ IMPORTACIONES_PROHIBIDAS_POR_CAPA: dict[str, set[str]] = {
         "verificador_noticias.infraestructura",
         "verificador_noticias.puntos_entrada",
         "verificador_noticias.entrenamiento",
+        "torch",
+        "verificador_noticias.inferencia",
     },
     "inferencia": {
         "fastapi",

@@ -23,10 +23,10 @@ from verificador_noticias.entrenamiento.datos.cargadores import (
 )
 from verificador_noticias.entrenamiento.datos.fuentes import calcular_sha256
 from verificador_noticias.entrenamiento.datos.particiones import (
-    calcular_huella_texto,
     dividir_estratificado_por_grupos,
     filtrar_coincidencias_con_referencia,
 )
+from verificador_noticias.procesamiento_texto.similitud import calcular_huella_texto
 
 registrador = logging.getLogger(__name__)
 

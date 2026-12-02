@@ -1,0 +1,87 @@
+# Catálogo de fuentes para la verificación externa.
+# confiabilidad: 1.0 agencias y medios de referencia; 0.8 medios establecidos. Un dominio que no
+# figura aquí recibe 0.3. Solo se listan medios con trayectoria clara: no se califica a medios
+# de línea editorial controvertida, que quedan con el valor por defecto.
+version: 1
+
+medios_confiables:
+  # Perú
+  andina.pe: 1.0
+  gob.pe: 1.0
+  elperuano.pe: 1.0
+  elcomercio.pe: 1.0
+  rpp.pe: 1.0
+  larepublica.pe: 0.9
+  gestion.pe: 0.9
+  peru21.pe: 0.8
+  canaln.pe: 0.8
+  tvperu.gob.pe: 1.0
+  idl-reporteros.pe: 0.9
+  # Internacionales en español
+  bbc.com: 1.0
+  dw.com: 1.0
+  elpais.com: 1.0
+  efe.com: 1.0
+  afp.com: 1.0
+  reuters.com: 1.0
+  apnews.com: 1.0
+  france24.com: 0.9
+  cnn.com: 0.9
+  infobae.com: 0.8
+  # Medios con el mismo nombre que uno peruano (evita falsas alarmas de suplantación)
+  elcomercio.com: 0.8
+  larepublica.co: 0.8
+  # Derivados del corpus de entrenamiento: dominios con 8 o más noticias, todas verídicas
+  excelsior.com.mx: 0.8
+  forbes.com.mx: 0.8
+  proceso.com.mx: 0.8
+  elfinanciero.com.mx: 0.8
+  milenio.com: 0.8
+  jornada.com.mx: 0.8
+  eluniversal.com.mx: 0.8
+
+# Verificadores de datos en español (la mayoría firmantes de la red IFCN).
+verificadores:
+  ojo-publico.com: 1.0
+  convoca.pe: 0.9
+  saludconlupa.com: 0.9
+  chequeado.com: 1.0
+  maldita.es: 1.0
+  newtral.es: 1.0
+  colombiacheck.com: 1.0
+  ecuadorchequea.com: 0.9
+  afp.com: 1.0
+  efe.com: 1.0
+
+# Derivados del corpus de entrenamiento: dominios con 5 o más noticias, todas falsas.
+no_confiables:
+  eldizque.com: sitio satírico
+  elruinaversal.com: sitio satírico
+  haynoticia.es: sitio satírico
+  censura0.com: sitio de noticias falsas
+  modonoticia.com: sitio de noticias falsas
+  lavozpopular.com: sitio de noticias falsas
+  retroceso.com: sitio satírico
+  elmundotoday.com: sitio satírico
+  argumentopolitico.com: sitio de noticias falsas
+  nacionunida.com: sitio de noticias falsas
+
+acortadores: [bit.ly, tinyurl.com, t.co, goo.gl, ow.ly, is.gd, cutt.ly, rebrand.ly, shorturl.at, acortar.link, tiny.cc, buff.ly]
+
+# Fuentes RSS verificadas como disponibles el 2/12/2026 (respuesta 200 con elementos).
+# No disponibles en esa fecha: La República (404), OjoPúblico (404), AFP Factual (403), EFE (500).
+# Newtral rechaza (403) agentes de usuario identificados; se respeta y no se suplanta un navegador.
+rss:
+  - {nombre: Andina, url: "https://andina.pe/agencia/rss/0.aspx"}
+  - {nombre: RPP, url: "https://rpp.pe/rss"}
+  - {nombre: El Comercio, url: "https://elcomercio.pe/arc/outboundfeeds/rss/?outputType=xml"}
+  - {nombre: Gestión, url: "https://gestion.pe/arc/outboundfeeds/rss/?outputType=xml"}
+  - {nombre: Perú21, url: "https://peru21.pe/arc/outboundfeeds/rss/?outputType=xml"}
+  - {nombre: Infobae, url: "https://www.infobae.com/arc/outboundfeeds/rss/?outputType=xml"}
+  - {nombre: BBC Mundo, url: "https://feeds.bbci.co.uk/mundo/rss.xml"}
+  - {nombre: DW, url: "https://rss.dw.com/xml/rss-sp-all"}
+  - {nombre: Convoca, url: "https://convoca.pe/rss.xml"}
+  - {nombre: Salud con Lupa, url: "https://saludconlupa.com/feed/"}
+  - {nombre: Chequeado, url: "https://chequeado.com/feed/"}
+  - {nombre: Maldita, url: "https://maldita.es/feed/"}
+  - {nombre: Colombiacheck, url: "https://colombiacheck.com/rss.xml"}

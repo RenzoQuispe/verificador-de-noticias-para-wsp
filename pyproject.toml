@@ -96,7 +96,9 @@ src = ["src", "tests"]
 select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
 # RUF001-RUF003 marcan caracteres ambiguos en cadenas y comentarios; en un proyecto en español
 # producen falsos positivos con signos como "¿", "¡" o comillas tipográficas.
-ignore = ["RUF001", "RUF002", "RUF003"]
+# N818 pide el sufijo "Error" en excepciones; en español el término va como prefijo
+# (ErrorDestinoNoPermitido), por lo que la regla no aplica.
+ignore = ["RUF001", "RUF002", "RUF003", "N818"]
 
 [tool.mypy]
 python_version = "3.12"

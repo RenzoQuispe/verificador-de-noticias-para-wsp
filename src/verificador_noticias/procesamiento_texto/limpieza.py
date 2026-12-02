@@ -81,7 +81,10 @@ def normalizar_unicode(texto: str) -> str:
 
 
 def eliminar_html(texto: str) -> str:
-    return html.unescape(PATRON_ETIQUETA_HTML.sub(" ", texto))
+    """Decodifica entidades antes de quitar etiquetas: si se hiciera al revés, "&lt;p&gt;" (HTML
+    escapado, frecuente en RSS) se convertiría en "<p>" después de la limpieza. Se decodifica dos
+    veces para cubrir contenido escapado dos veces ("&amp;lt;p&amp;gt;")."""
+    return PATRON_ETIQUETA_HTML.sub(" ", html.unescape(html.unescape(texto)))
 
 
 def reemplazar_entidades_por_marcadores(texto: str) -> str:

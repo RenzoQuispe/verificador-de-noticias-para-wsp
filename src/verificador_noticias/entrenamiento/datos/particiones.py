@@ -4,9 +4,7 @@ Antes de dividir se agrupan los textos casi duplicados (misma noticia republicad
 menores) para que nunca queden versiones de un mismo texto en entrenamiento y en prueba.
 """
 
-import hashlib
 import logging
-import re
 from dataclasses import dataclass
 
 import numpy as np
@@ -15,18 +13,13 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import StratifiedGroupKFold
 
-from verificador_noticias.procesamiento_texto.limpieza import quitar_tildes
+# La huella se define en procesamiento_texto porque también la usa el caché en producción.
+from verificador_noticias.procesamiento_texto.similitud import calcular_huella_texto
 
 registrador = logging.getLogger(__name__)
 
 UMBRAL_SIMILITUD_CASI_DUPLICADOS = 0.85
 CARACTERES_COMPARADOS = 600
-
-
-def calcular_huella_texto(texto: str) -> str:
-    """SHA-256 del texto sin tildes, mayúsculas ni signos: detecta duplicados exactos."""
-    normalizado = re.sub(r"\W+", " ", quitar_tildes(texto).lower()).strip()
-    return hashlib.sha256(normalizado.encode("utf-8")).hexdigest()
 
 
 class _UnionPorRangos:

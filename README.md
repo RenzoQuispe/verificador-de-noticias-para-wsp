@@ -63,6 +63,7 @@ cd verificador-de-noticias-para-wsp
 cp .env.example .env          # reemplace TODOS los valores "cambiar_..." (ver abajo)
 make instalar                 # uv sync: crea .venv e instala dependencias (PyTorch solo CPU)
 make infraestructura          # PostgreSQL + pgvector, Redis y MLflow, esperando a que estén sanos
+make migraciones              # crea las tablas (caché de cadenas repetidas) con Alembic
 make pruebas                  # comprueba que todo funciona (menos de un minuto)
 ```
 
@@ -102,6 +103,20 @@ Comandos individuales disponibles con `uv run verificador --help`. Cada entrenam
 El techo XLM-R requiere GPU: siga [docs/colab_referencia_xlmr.md](docs/colab_referencia_xlmr.md),
 copie las predicciones en `artefactos/predicciones/` y ejecute `make evaluacion`.
 
+## Verificar un mensaje
+
+Requiere los modelos entrenados (`make modelos`) y, para el caché, `make migraciones`.
+
+```bash
+uv run verificador verificar "URGENTE: el MINSA confirma toque de queda en Lima. ¡Compártelo!"
+uv run verificador verificar --sin-red "texto"     # solo modelos y caché, sin internet
+uv run verificador verificar --json "texto"        # resultado completo en JSON
+```
+
+La salida incluye el veredicto (probablemente falsa, probablemente verdadera o no concluyente),
+el nivel de confianza, la evidencia encontrada con la postura de cada fuente, las alertas de los
+enlaces, los términos que más influyeron y si la respuesta viene del caché de cadenas repetidas.
+
 ## Qué se versiona y qué no
 
 | Contenido | En git | Cómo obtenerlo |
@@ -129,7 +144,7 @@ Detalle de cada fase, criterios de aceptación y cronograma en [docs/plan_fases.
 - [x] Fase 1: arquitectura y entorno base.
 - [x] Fase 2: preprocesamiento, estilometría, tokenizadores desde cero y Gatekeeper.
 - [x] Fase 3: Rama A, Rama B y evaluación comparativa con MLflow.
-- [ ] Fase 4: verificación externa, caché semántico y motor de fusión.
+- [x] Fase 4: verificación externa, caché semántico y motor de fusión.
 - [ ] Fase 5: API, trabajadores asíncronos e integración con WhatsApp Cloud API.
 
 Pendientes del equipo (fecha de entrega y exposición: 9 de diciembre de 2026):

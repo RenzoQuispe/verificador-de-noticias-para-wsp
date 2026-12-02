@@ -80,3 +80,15 @@ def test_componer_texto_omite_partes_vacias() -> None:
 
 def test_quitar_tildes() -> None:
     assert quitar_tildes("Atención, pingüino y ñandú") == "Atencion, pinguino y nandu"
+
+
+@pytest.mark.parametrize(
+    "fragmento",
+    [
+        "<p>Hola <b>mundo</b></p>",
+        "&lt;p&gt;Hola mundo&lt;/p&gt;",
+        "&amp;lt;p&amp;gt;Hola mundo&amp;lt;/p&amp;gt;",
+    ],
+)
+def test_elimina_html_escapado_y_sin_escapar(fragmento: str) -> None:
+    assert limpiar_texto(fragmento) == "Hola mundo"

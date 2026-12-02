@@ -1,0 +1,142 @@
+# Listas de nombres para la extracción de entidades por reglas (sin modelos preentrenados).
+# Entradas en minúsculas y sin tildes; las de varias palabras se buscan como frases completas.
+# El equipo puede ampliarlas: cada entrada nueva mejora consultas y explicaciones.
+version: 1
+
+instituciones:
+  - minsa
+  - ministerio de salud
+  - minedu
+  - ministerio de educacion
+  - mef
+  - ministerio de economia
+  - mtc
+  - ministerio del interior
+  - mininter
+  - onpe
+  - jne
+  - reniec
+  - congreso
+  - congreso de la republica
+  - poder judicial
+  - fiscalia
+  - ministerio publico
+  - tribunal constitucional
+  - defensoria del pueblo
+  - contraloria
+  - sunat
+  - sunafil
+  - indecopi
+  - essalud
+  - sedapal
+  - bcr
+  - banco central de reserva
+  - banco de la nacion
+  - senamhi
+  - indeci
+  - inei
+  - pnp
+  - policia nacional
+  - fuerzas armadas
+  - municipalidad de lima
+  - gobierno regional
+  - presidencia del consejo de ministros
+  - pcm
+  - oms
+  - organizacion mundial de la salud
+  - ops
+  - onu
+  - unicef
+  - fmi
+  - banco mundial
+  - unesco
+  - afp
+  - sbs
+  - osiptel
+  - osinergmin
+  - sutran
+  - sunedu
+  - midis
+  - pension 65
+  - qali warma
+
+lugares:
+  - peru
+  - lima
+  - callao
+  - arequipa
+  - cusco
+  - trujillo
+  - la libertad
+  - piura
+  - chiclayo
+  - lambayeque
+  - iquitos
+  - loreto
+  - puno
+  - juliaca
+  - tacna
+  - huancayo
+  - junin
+  - ayacucho
+  - ica
+  - chimbote
+  - ancash
+  - cajamarca
+  - huanuco
+  - pucallpa
+  - ucayali
+  - tumbes
+  - moquegua
+  - apurimac
+  - huancavelica
+  - madre de dios
+  - san martin
+  - amazonas
+  - pasco
+  - san juan de lurigancho
+  - comas
+  - ate
+  - villa el salvador
+  - miraflores
+  - san isidro
+  - surco
+  - chorrillos
+  - mexico
+  - espana
+  - argentina
+  - chile
+  - colombia
+  - bolivia
+  - ecuador
+  - venezuela
+  - brasil
+  - estados unidos
+  - china
+
+cargos:
+  - presidente
+  - presidenta
+  - expresidente
+  - ministro
+  - ministra
+  - congresista
+  - alcalde
+  - alcaldesa
+  - gobernador
+  - gobernadora
+  - fiscal
+  - juez
+  - jueza
+  - premier
+  - vocero
+  - candidato
+  - candidata
+
+meses: [enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, setiembre, octubre, noviembre, diciembre]
+
+# Palabras vacías: no aportan a las consultas ni a las comparaciones.
+palabras_vacias: [a, al, algo, algunas, algunos, ante, antes, como, con, contra, cual, cuando, de, del, desde, donde, durante, e, el, ella, ellas, ellos, en, entre, era, es, esa, esas, ese, eso, esos, esta, estaba, estado, estan, estar, estas, este, esto, estos, fue, fueron, ha, han, hasta, hay, la, las, le, les, lo, los, mas, me, mi, mis, muy, nada, ni, "no", nos, o, otra, otro, para, pero, poco, por, porque, que, quien, se, sea, ser, "si", sin, sobre, son, su, sus, tambien, te, tiene, todo, todos, tu, tus, un, una, uno, unos, y, ya, yo, cada, segun, tras, hoy, ayer, manana, aqui, asi, ahora, dijo, dice, dicen, the, of, and, to, in, is, that, for, "on", numero, url, telefono, correo, mencion]
+
+# Verbos de reporte y auxiliares: frecuentes en cadenas y noticias, pero no identifican el hecho.
+verbos_genericos: [lunes, martes, miercoles, jueves, viernes, sabado, domingo, detalles, detalle, nota, completa, lee, leer, info, aqui, enlace, link, video, ver, mira, confirma, confirmo, confirman, anuncia, anuncio, anuncian, dice, dijo, dicen, informa, informo, informan, asegura, aseguro, revela, revelo, afirma, afirmo, senala, senalo, indica, indico, reporta, reporto, habra, habran, sera, seran, estara, estaran, puede, pueden, podria, tiene, tienen, tenia, hacer, hace, hacen, hizo, piden, pide, salio, sale, todas, desde, hasta, ahora, mismo, misma, solo, sigue, siguen, nuevo, nueva, nuevos, nuevas]

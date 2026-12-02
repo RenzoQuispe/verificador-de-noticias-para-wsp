@@ -14,13 +14,18 @@ Comandos de la Fase 3:
     entrenar-referencia-xlmr  techo de referencia XLM-R (requiere el extra "referencia" y GPU)
     evaluar-comparacion     tabla comparativa, brechas de transferencia y gráficos
     diagnosticar-transferencia  separa la brecha de idioma de la brecha de dominio (Rama B)
+
+Comandos de la Fase 4:
+    verificar               verifica un texto de punta a punta (modelos, web, enlaces y caché)
 """
 
 import argparse
+import asyncio
 import json
 import logging
 import sys
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import torch
@@ -330,6 +335,37 @@ def comando_diagnosticar_transferencia(argumentos: argparse.Namespace, ajustes: 
     print(json.dumps(resultado, indent=2, ensure_ascii=False))
 
 
+async def _verificar_texto(
+    ajustes: Ajustes, texto: str, con_red: bool, con_cache: bool
+) -> tuple[str, dict[str, Any]]:
+    # Importación diferida: la verificación carga modelos y clientes de red que el resto no usa.
+    from verificador_noticias.infraestructura.persistencia.serializacion import (
+        resultado_a_diccionario,
+    )
+    from verificador_noticias.puntos_entrada.cli.formato import formatear_resultado
+    from verificador_noticias.puntos_entrada.ensamblaje import construir_verificador
+
+    ensamblado = construir_verificador(ajustes, con_red=con_red, con_cache=con_cache)
+    try:
+        resultado = await ensamblado.verificador.verificar(texto)
+    finally:
+        await ensamblado.cerrar()
+    return formatear_resultado(resultado), resultado_a_diccionario(resultado)
+
+
+def comando_verificar(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    texto_formateado, diccionario = asyncio.run(
+        _verificar_texto(
+            ajustes, argumentos.texto, not argumentos.sin_red, not argumentos.sin_cache
+        )
+    )
+    print(
+        json.dumps(diccionario, indent=2, ensure_ascii=False)
+        if argumentos.json
+        else texto_formateado
+    )
+
+
 def construir_analizador() -> argparse.ArgumentParser:
     analizador = argparse.ArgumentParser(
         prog="verificador", description="Herramientas de datos y entrenamiento del verificador."
@@ -392,6 +428,13 @@ def construir_analizador() -> argparse.ArgumentParser:
     subcomandos.add_parser(
         "diagnosticar-transferencia", help="Brecha de idioma frente a brecha de dominio"
     ).set_defaults(funcion=comando_diagnosticar_transferencia)
+
+    verificar = subcomandos.add_parser("verificar", help="Verifica un texto de punta a punta")
+    verificar.add_argument("texto", help="Noticia, afirmación o cadena a verificar")
+    verificar.add_argument("--sin-red", action="store_true", help="No buscar en internet")
+    verificar.add_argument("--sin-cache", action="store_true", help="No usar PostgreSQL")
+    verificar.add_argument("--json", action="store_true", help="Salida en JSON")
+    verificar.set_defaults(funcion=comando_verificar)
     return analizador
 
 
