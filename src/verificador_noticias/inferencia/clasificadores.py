@@ -15,6 +15,7 @@ import torch
 from sklearn.metrics import roc_auc_score
 
 from verificador_noticias.dominio.entidades.verificacion import TerminoInfluyente
+from verificador_noticias.inferencia.gatekeeper import ClasificadorGatekeeper
 from verificador_noticias.inferencia.predictores import (
     PredictorLineaBase,
     PredictorNoticias,
@@ -132,3 +133,13 @@ def calcular_auc_validacion(directorio_predicciones: Path, nombre_modelo: str) -
     if tabla["etiqueta"].nunique() < 2:
         return None
     return float(roc_auc_score(tabla["etiqueta"], tabla["probabilidad_falsa"]))
+
+
+class AdaptadorGatekeeper:
+    """Expone el Gatekeeper con el puerto `ClasificadorIntencion` del dominio."""
+
+    def __init__(self, clasificador: ClasificadorGatekeeper) -> None:
+        self.clasificador = clasificador
+
+    def clasificar_decision(self, texto: str) -> str:
+        return self.clasificador.clasificar(texto).decision.value

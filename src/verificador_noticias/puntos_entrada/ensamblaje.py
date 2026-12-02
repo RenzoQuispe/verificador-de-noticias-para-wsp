@@ -9,6 +9,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
 from verificador_noticias.aplicacion.casos_uso.verificar_afirmacion import (
     ClasificadorPonderado,
     VerificadorAfirmaciones,
@@ -94,7 +96,10 @@ def _cargar_clasificadores(
 
 
 def construir_verificador(
-    ajustes: Ajustes, con_red: bool = True, con_cache: bool = True
+    ajustes: Ajustes,
+    con_red: bool = True,
+    con_cache: bool = True,
+    fabrica_sesiones: async_sessionmaker | None = None,  # type: ignore[type-arg]
 ) -> VerificadorEnsamblado:
     artefactos = ajustes.aprendizaje.directorio_artefactos
     clasificadores, explicadores, pesos = _cargar_clasificadores(
@@ -112,9 +117,8 @@ def construir_verificador(
         consultor = ConsultorAntiguedadEncadenado(cliente_general)
     repositorio = None
     if con_cache:
-        repositorio = RepositorioCachePostgres(
-            crear_fabrica_sesiones(crear_motor(ajustes.postgres))
-        )
+        fabrica = fabrica_sesiones or crear_fabrica_sesiones(crear_motor(ajustes.postgres))
+        repositorio = RepositorioCachePostgres(fabrica)
     verificador = VerificadorAfirmaciones(
         clasificadores=clasificadores,
         catalogo=cargar_catalogo_fuentes(),

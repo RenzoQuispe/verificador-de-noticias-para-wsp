@@ -12,7 +12,8 @@ def test_valores_por_defecto_validos_en_desarrollo(entorno_limpio: pytest.Monkey
     ajustes = construir_ajustes_sin_archivo_env()
 
     assert ajustes.entorno == "desarrollo"
-    assert ajustes.whatsapp.proveedor == "evolution"
+    assert ajustes.whatsapp.cloud_api_version_graph == "v23.0"
+    assert ajustes.bot.maximo_solicitudes_por_ventana == 10
     assert ajustes.aprendizaje.semilla_global == 42
 
 
@@ -52,12 +53,15 @@ def test_secretos_no_aparecen_en_la_representacion(entorno_limpio: pytest.Monkey
     assert "no_debe_filtrarse" not in representacion
 
 
-def test_cloud_api_exige_credenciales_completas(entorno_limpio: pytest.MonkeyPatch) -> None:
-    entorno_limpio.setenv("VERIFICADOR_WHATSAPP__PROVEEDOR", "cloud_api")
+def test_credenciales_de_cloud_api_se_informan_sin_impedir_la_carga(
+    entorno_limpio: pytest.MonkeyPatch,
+) -> None:
     entorno_limpio.setenv("VERIFICADOR_WHATSAPP__CLOUD_API_TOKEN_ACCESO", "token")
 
-    with pytest.raises(ValidationError, match="cloud_api_secreto_aplicacion"):
-        construir_ajustes_sin_archivo_env()
+    ajustes = construir_ajustes_sin_archivo_env()
+
+    assert "cloud_api_token_acceso" not in ajustes.whatsapp.credenciales_faltantes()
+    assert "cloud_api_secreto_aplicacion" in ajustes.whatsapp.credenciales_faltantes()
 
 
 def test_produccion_rechaza_secretos_de_ejemplo(entorno_limpio: pytest.MonkeyPatch) -> None:
@@ -84,13 +88,11 @@ def test_secreto_de_seudonimizacion_corto_es_rechazado(
         construir_ajustes_sin_archivo_env()
 
 
-def test_cloud_api_rechaza_credenciales_en_blanco(entorno_limpio: pytest.MonkeyPatch) -> None:
-    entorno_limpio.setenv("VERIFICADOR_WHATSAPP__PROVEEDOR", "cloud_api")
+def test_credenciales_en_blanco_cuentan_como_faltantes(entorno_limpio: pytest.MonkeyPatch) -> None:
     for campo in ("TOKEN_ACCESO", "SECRETO_APLICACION", "TOKEN_VERIFICACION", "ID_NUMERO_TELEFONO"):
         entorno_limpio.setenv(f"VERIFICADOR_WHATSAPP__CLOUD_API_{campo}", "   ")
 
-    with pytest.raises(ValidationError, match="cloud_api_token_acceso"):
-        construir_ajustes_sin_archivo_env()
+    assert len(construir_ajustes_sin_archivo_env().whatsapp.credenciales_faltantes()) == 4
 
 
 def test_url_postgres_escapa_servidor_y_base_de_datos(entorno_limpio: pytest.MonkeyPatch) -> None:

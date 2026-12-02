@@ -105,6 +105,64 @@ services:
       start_period: 20s
     mem_limit: 1g
 
+  # Servicios de la aplicación (Fase 5). Se levantan con: docker compose --profile aplicacion up -d
+  migraciones:
+    profiles: ["aplicacion"]
+    build:
+      context: .
+      dockerfile: docker/aplicacion/Dockerfile
+      network: host
+    image: verificador_noticias/aplicacion:0.1.0
+    command: ["alembic", "upgrade", "head"]
+    env_file: .env
+    environment: &entorno_aplicacion
+      VERIFICADOR_POSTGRES__SERVIDOR: postgres
+      VERIFICADOR_POSTGRES__PUERTO: "5432"
+      VERIFICADOR_REDIS__SERVIDOR: redis
+      VERIFICADOR_REDIS__PUERTO: "6379"
+      VERIFICADOR_MLFLOW__URI_SEGUIMIENTO: http://mlflow:5000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    profiles: ["aplicacion"]
+    image: verificador_noticias/aplicacion:0.1.0
+    command: ["verificador", "api", "--host", "0.0.0.0", "--puerto", "8000"]
+    env_file: .env
+    environment: *entorno_aplicacion
+    ports:
+      - "127.0.0.1:${API_PUERTO_HOST:-8000}:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      migraciones:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/salud', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    mem_limit: 512m
+
+  trabajador:
+    profiles: ["aplicacion"]
+    image: verificador_noticias/aplicacion:0.1.0
+    command: ["verificador", "trabajador"]
+    env_file: .env
+    environment: *entorno_aplicacion
+    volumes:
+      - ./artefactos:/app/artefactos:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+      migraciones:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    mem_limit: 2g
+
 volumes:
   datos_postgres:
   datos_redis:

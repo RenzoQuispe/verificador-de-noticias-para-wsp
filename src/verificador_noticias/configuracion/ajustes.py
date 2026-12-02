@@ -70,38 +70,43 @@ class AjustesMlflow(BaseModel):
 
 
 class AjustesWhatsapp(BaseModel):
-    proveedor: Literal["evolution", "cloud_api"] = "evolution"
-    evolution_url_base: str = "http://localhost:8080"
-    evolution_clave_api: SecretStr | None = None
-    evolution_instancia: str = "verificador"
+    """WhatsApp Cloud API de Meta. Las credenciales solo se exigen al arrancar la API y el
+    trabajador (`credenciales_faltantes`): la CLI y el entrenamiento funcionan sin ellas."""
+
     cloud_api_token_acceso: SecretStr | None = None
-    # Se usa para validar la firma HMAC de la cabecera X-Hub-Signature-256 de cada webhook.
+    # Valida la firma HMAC de la cabecera X-Hub-Signature-256 de cada webhook.
     cloud_api_secreto_aplicacion: SecretStr | None = None
     cloud_api_token_verificacion: SecretStr | None = None
     cloud_api_id_numero_telefono: str | None = None
-    cloud_api_version_graph: str = "v21.0"
+    # Meta mantiene cada versión unos dos años; revisar el registro de cambios de la API Graph.
+    cloud_api_version_graph: str = "v23.0"
+    cloud_api_url_base: str = "https://graph.facebook.com"
     # Rechaza cargas de webhook mayores para limitar abusos y consumo de memoria.
     tamano_maximo_carga_bytes: int = Field(default=1_048_576, ge=1_024)
 
-    @model_validator(mode="after")
-    def validar_credenciales_del_proveedor(self) -> Self:
-        if self.proveedor == "cloud_api":
-            campos_requeridos = {
-                "cloud_api_token_acceso": self.cloud_api_token_acceso,
-                "cloud_api_secreto_aplicacion": self.cloud_api_secreto_aplicacion,
-                "cloud_api_token_verificacion": self.cloud_api_token_verificacion,
-                "cloud_api_id_numero_telefono": self.cloud_api_id_numero_telefono,
-            }
-            faltantes = [
-                nombre
-                for nombre, valor in campos_requeridos.items()
-                if not obtener_texto_plano(valor).strip()
-            ]
-            if faltantes:
-                raise ValueError(
-                    "El proveedor 'cloud_api' requiere configurar: " + ", ".join(faltantes)
-                )
-        return self
+    def credenciales_faltantes(self) -> list[str]:
+        campos_requeridos = {
+            "cloud_api_token_acceso": self.cloud_api_token_acceso,
+            "cloud_api_secreto_aplicacion": self.cloud_api_secreto_aplicacion,
+            "cloud_api_token_verificacion": self.cloud_api_token_verificacion,
+            "cloud_api_id_numero_telefono": self.cloud_api_id_numero_telefono,
+        }
+        return [
+            nombre
+            for nombre, valor in campos_requeridos.items()
+            if not obtener_texto_plano(valor).strip()
+        ]
+
+
+class AjustesBot(BaseModel):
+    # Límite de verificaciones por usuario para evitar abuso y costos de búsqueda.
+    maximo_solicitudes_por_ventana: int = Field(default=10, ge=1)
+    segundos_ventana_solicitudes: int = Field(default=600, ge=10)
+    # WhatsApp puede reenviar el mismo webhook; se ignoran repeticiones en este plazo.
+    segundos_idempotencia: int = Field(default=86_400, ge=60)
+    # Plazo para responder 1, 2 o 3 como retroalimentación del último análisis.
+    segundos_ultimo_analisis: int = Field(default=86_400, ge=60)
+    nombre_consumidor: str = "trabajador_1"
 
 
 class AjustesAprendizaje(BaseModel):
@@ -149,6 +154,7 @@ class Ajustes(BaseSettings):
     redis: AjustesRedis = AjustesRedis()
     mlflow: AjustesMlflow = AjustesMlflow()
     whatsapp: AjustesWhatsapp = AjustesWhatsapp()
+    bot: AjustesBot = AjustesBot()
     aprendizaje: AjustesAprendizaje = AjustesAprendizaje()
     privacidad: AjustesPrivacidad = AjustesPrivacidad()
 
@@ -160,7 +166,8 @@ class Ajustes(BaseSettings):
         secretos = {
             "postgres.contrasena": self.postgres.contrasena,
             "redis.contrasena": self.redis.contrasena,
-            "whatsapp.evolution_clave_api": self.whatsapp.evolution_clave_api,
+            "whatsapp.cloud_api_token_acceso": self.whatsapp.cloud_api_token_acceso,
+            "whatsapp.cloud_api_secreto_aplicacion": self.whatsapp.cloud_api_secreto_aplicacion,
             "privacidad.secreto_seudonimizacion": self.privacidad.secreto_seudonimizacion,
         }
         inseguros = [

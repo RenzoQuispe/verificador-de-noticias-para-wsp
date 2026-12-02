@@ -23,6 +23,7 @@ Documentación:
 - [docs/arquitectura.md](docs/arquitectura.md): capas, flujo de un mensaje, decisiones y protocolo de evaluación.
 - [datos/README.md](datos/README.md): fuentes, licencias y decisiones de preparación de datos.
 - [docs/colab_referencia_xlmr.md](docs/colab_referencia_xlmr.md): entrenamiento de XLM-R en Colab.
+- [docs/whatsapp_cloud_api.md](docs/whatsapp_cloud_api.md): conectar el bot con WhatsApp (Meta, túnel HTTPS, webhook).
 - [CONTRIBUIR.md](CONTRIBUIR.md): flujo de trabajo con git y convenciones del equipo.
 
 ## Resultados actuales (Fase 3)
@@ -117,6 +118,25 @@ La salida incluye el veredicto (probablemente falsa, probablemente verdadera o n
 el nivel de confianza, la evidencia encontrada con la postura de cada fuente, las alertas de los
 enlaces, los términos que más influyeron y si la respuesta viene del caché de cadenas repetidas.
 
+## Bot de WhatsApp y demo web
+
+```text
+WhatsApp ─► Meta ─► túnel HTTPS ─► API (webhook firmado) ─► Redis Streams ─► trabajador
+                                                                              │
+     respuesta + botones (Acertó / Error de análisis / Falta contexto) ◄──────┘
+```
+
+```bash
+uv run verificador api           # webhook en 127.0.0.1:8000 (valida la firma de Meta)
+uv run verificador trabajador    # Gatekeeper, verificación, respuesta y retroalimentación
+make bot                         # lo mismo en Docker (perfil "aplicacion")
+make demo                        # demo web en Gradio, sin depender de Meta
+uv run verificador exportar-aprendizaje-activo   # casos marcados como error para reetiquetar
+```
+
+La configuración paso a paso de Meta, el número de prueba y el túnel está en
+[docs/whatsapp_cloud_api.md](docs/whatsapp_cloud_api.md).
+
 ## Qué se versiona y qué no
 
 | Contenido | En git | Cómo obtenerlo |
@@ -145,7 +165,7 @@ Detalle de cada fase, criterios de aceptación y cronograma en [docs/plan_fases.
 - [x] Fase 2: preprocesamiento, estilometría, tokenizadores desde cero y Gatekeeper.
 - [x] Fase 3: Rama A, Rama B y evaluación comparativa con MLflow.
 - [x] Fase 4: verificación externa, caché semántico y motor de fusión.
-- [ ] Fase 5: API, trabajadores asíncronos e integración con WhatsApp Cloud API.
+- [x] Fase 5: API, trabajadores asíncronos e integración con WhatsApp Cloud API.
 
 Pendientes del equipo (fecha de entrega y exposición: 9 de diciembre de 2026):
 
@@ -153,4 +173,5 @@ Pendientes del equipo (fecha de entrega y exposición: 9 de diciembre de 2026):
 - [ ] Unos 200 mensajes reales de WhatsApp etiquetados para evaluar el Gatekeeper
       (plantilla en `docs/plantillas/gatekeeper_mensajes_reales.csv`).
 - [ ] Los 150 casos verificados de Perú (plantilla en `docs/plantillas/casos_peru.csv`).
-- [ ] Cuenta de desarrollador de Meta y número de prueba de WhatsApp Cloud API.
+- [ ] Cuenta de desarrollador de Meta y número de prueba de WhatsApp Cloud API
+      (guía en `docs/whatsapp_cloud_api.md`).

@@ -46,6 +46,8 @@ dependencies = [
 [project.optional-dependencies]
 # Solo para el techo de referencia XLM-R (Colab con GPU); las ramas desde cero no lo usan.
 referencia = ["transformers>=4.50"]
+# Demo web de respaldo para la exposición (interfaz del informe del curso).
+demo = ["gradio>=6.0"]
 
 [project.scripts]
 verificador = "verificador_noticias.puntos_entrada.cli.principal:main"

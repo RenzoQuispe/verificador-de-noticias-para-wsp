@@ -17,6 +17,13 @@ Comandos de la Fase 3:
 
 Comandos de la Fase 4:
     verificar               verifica un texto de punta a punta (modelos, web, enlaces y caché)
+
+Comandos de la Fase 5:
+    api                     servidor del webhook de WhatsApp (FastAPI + uvicorn)
+    trabajador              consume la cola, verifica y responde por WhatsApp
+    demo                    demo web en Gradio (requiere el extra "demo")
+    exportar-aprendizaje-activo  CSV con los análisis que los usuarios marcaron como errores
+    depurar-datos           elimina análisis y cachés más antiguos que la retención configurada
 """
 
 import argparse
@@ -24,6 +31,7 @@ import asyncio
 import json
 import logging
 import sys
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -366,6 +374,70 @@ def comando_verificar(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
     )
 
 
+def comando_api(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    import uvicorn
+
+    from verificador_noticias.puntos_entrada.api.aplicacion import crear_aplicacion
+
+    # Solo en 127.0.0.1 por defecto: el acceso público pasa por el túnel HTTPS (ver docs).
+    uvicorn.run(
+        crear_aplicacion(ajustes), host=argumentos.host, port=argumentos.puerto, log_config=None
+    )
+
+
+def comando_trabajador(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    from verificador_noticias.puntos_entrada.trabajadores.trabajador import ejecutar_trabajador
+
+    asyncio.run(ejecutar_trabajador(ajustes))
+
+
+def comando_demo(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    from verificador_noticias.puntos_entrada.demo.aplicacion_gradio import construir_demo
+
+    construir_demo(
+        ajustes, con_red=not argumentos.sin_red, con_cache=not argumentos.sin_cache
+    ).launch(server_name=argumentos.host, server_port=argumentos.puerto)
+
+
+async def _con_repositorio_analisis(ajustes: Ajustes, accion: str) -> Any:
+    from verificador_noticias.dominio.entidades.mensajeria import TipoRetroalimentacion
+    from verificador_noticias.infraestructura.persistencia.repositorio_analisis import (
+        RepositorioAnalisisPostgres,
+    )
+    from verificador_noticias.infraestructura.persistencia.sesion import (
+        crear_fabrica_sesiones,
+        crear_motor,
+    )
+
+    motor = crear_motor(ajustes.postgres)
+    repositorio = RepositorioAnalisisPostgres(crear_fabrica_sesiones(motor))
+    try:
+        if accion == "exportar":
+            return await repositorio.exportar_aprendizaje_activo(
+                [TipoRetroalimentacion.ERROR_ANALISIS, TipoRetroalimentacion.FALTA_CONTEXTO]
+            )
+        limite = datetime.now(UTC) - timedelta(days=ajustes.privacidad.dias_retencion_mensajes)
+        return await repositorio.depurar_anteriores_a(limite)
+    finally:
+        await motor.dispose()
+
+
+def comando_exportar_aprendizaje_activo(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    filas = asyncio.run(_con_repositorio_analisis(ajustes, "exportar"))
+    argumentos.salida.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(filas).to_csv(argumentos.salida, index=False)
+    registrador.info("Exportados %d casos para reetiquetar en %s", len(filas), argumentos.salida)
+
+
+def comando_depurar_datos(argumentos: argparse.Namespace, ajustes: Ajustes) -> None:
+    eliminados = asyncio.run(_con_repositorio_analisis(ajustes, "depurar"))
+    registrador.info(
+        "Retención de %d días: eliminados %s",
+        ajustes.privacidad.dias_retencion_mensajes,
+        eliminados,
+    )
+
+
 def construir_analizador() -> argparse.ArgumentParser:
     analizador = argparse.ArgumentParser(
         prog="verificador", description="Herramientas de datos y entrenamiento del verificador."
@@ -435,6 +507,34 @@ def construir_analizador() -> argparse.ArgumentParser:
     verificar.add_argument("--sin-cache", action="store_true", help="No usar PostgreSQL")
     verificar.add_argument("--json", action="store_true", help="Salida en JSON")
     verificar.set_defaults(funcion=comando_verificar)
+
+    api = subcomandos.add_parser("api", help="Servidor del webhook de WhatsApp")
+    api.add_argument("--host", default="127.0.0.1")
+    api.add_argument("--puerto", type=int, default=8000)
+    api.set_defaults(funcion=comando_api)
+
+    subcomandos.add_parser(
+        "trabajador", help="Consume la cola y responde por WhatsApp"
+    ).set_defaults(funcion=comando_trabajador)
+
+    demo = subcomandos.add_parser("demo", help="Demo web en Gradio")
+    demo.add_argument("--host", default="127.0.0.1")
+    demo.add_argument("--puerto", type=int, default=7860)
+    demo.add_argument("--sin-red", action="store_true", help="No buscar en internet")
+    demo.add_argument("--sin-cache", action="store_true", help="No usar PostgreSQL")
+    demo.set_defaults(funcion=comando_demo)
+
+    exportar = subcomandos.add_parser(
+        "exportar-aprendizaje-activo", help="CSV de análisis marcados como error"
+    )
+    exportar.add_argument(
+        "--salida", type=Path, default=Path("datos/etiquetado/aprendizaje_activo.csv")
+    )
+    exportar.set_defaults(funcion=comando_exportar_aprendizaje_activo)
+
+    subcomandos.add_parser("depurar-datos", help="Aplica la política de retención").set_defaults(
+        funcion=comando_depurar_datos
+    )
     return analizador
 
 

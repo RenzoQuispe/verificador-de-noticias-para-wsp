@@ -126,6 +126,20 @@ def calcular_similitud(
     return 0.5 * coseno + 0.5 * calcular_cobertura(resultado, palabras_distintivas)
 
 
+def niega_la_afirmacion(
+    texto_resultado_normalizado: str, afirmacion_normalizada: str, palabras_distintivas: list[str]
+) -> bool:
+    """La fuente niega un término central que la afirmación sostiene: "no cura" frente a "cura"."""
+    for palabra in palabras_distintivas:
+        raiz = re.escape(raiz_aproximada(palabra))
+        negacion = rf"(?<!\w)(?:no|nunca|jamas|tampoco)\s+(?:\w+\s+)?{raiz}\w*"
+        if re.search(negacion, texto_resultado_normalizado) and not re.search(
+            negacion, afirmacion_normalizada
+        ):
+            return True
+    return False
+
+
 def determinar_postura(
     afirmacion_es_desmentido: bool,
     texto_resultado_normalizado: str,
@@ -133,10 +147,11 @@ def determinar_postura(
     confiabilidad: float,
     es_verificador: bool,
     parametros: ParametrosConsenso,
+    niega_afirmacion: bool = False,
 ) -> PosturaEvidencia:
     desmentido_negado = _contiene_alguno(texto_resultado_normalizado, MARCADORES_DESMENTIDO_NEGADO)
-    desmiente = not desmentido_negado and _contiene_alguno(
-        texto_resultado_normalizado, MARCADORES_DESMENTIDO
+    desmiente = not desmentido_negado and (
+        niega_afirmacion or _contiene_alguno(texto_resultado_normalizado, MARCADORES_DESMENTIDO)
     )
     confirma_verificador = desmentido_negado or (
         es_verificador
@@ -149,6 +164,12 @@ def determinar_postura(
         )
     if confirma_verificador:
         return PosturaEvidencia.RESPALDA
+    if es_verificador:
+        # Los verificadores publican sobre todo desmentidos: si tratan el mismo tema sin calificarlo
+        # explícitamente como verdadero, se interpreta como desmentido.
+        return (
+            PosturaEvidencia.RESPALDA if afirmacion_es_desmentido else PosturaEvidencia.CONTRADICE
+        )
     if similitud >= parametros.similitud_minima_respaldo and confiabilidad >= 0.7:
         return PosturaEvidencia.RESPALDA
     return PosturaEvidencia.MENCIONA
@@ -163,7 +184,8 @@ def analizar_evidencia(
     parametros: ParametrosConsenso = ParametrosConsenso(),
     palabras_ignoradas: frozenset[str] = frozenset(),
 ) -> ResumenEvidencia:
-    afirmacion_es_desmentido = _contiene_alguno(_normalizar(afirmacion), MARCADORES_DESMENTIDO)
+    afirmacion_normalizada = _normalizar(afirmacion)
+    afirmacion_es_desmentido = _contiene_alguno(afirmacion_normalizada, MARCADORES_DESMENTIDO)
     exigir_cobertura = len(palabras_distintivas) >= 2
     mejores_por_dominio: dict[str, Evidencia] = {}
     for resultado in resultados:
@@ -180,13 +202,15 @@ def analizar_evidencia(
         dominio = extraer_partes_dominio(resultado.url).registrado
         confiabilidad = catalogo.confiabilidad(dominio)
         es_verificador = catalogo.es_verificador(dominio)
+        texto_resultado = _normalizar(f"{resultado.titulo} {resultado.fragmento}")
         postura = determinar_postura(
             afirmacion_es_desmentido,
-            _normalizar(f"{resultado.titulo} {resultado.fragmento}"),
+            texto_resultado,
             similitud,
             confiabilidad,
             es_verificador,
             parametros,
+            niega_la_afirmacion(texto_resultado, afirmacion_normalizada, palabras_distintivas),
         )
         evidencia = Evidencia(resultado, dominio, similitud, postura, confiabilidad, es_verificador)
         # Una evidencia por dominio: varias notas del mismo medio no son fuentes independientes.

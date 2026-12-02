@@ -175,3 +175,16 @@ texto ─► caché (huella exacta │ vector + contención, misma versión y mi
 | Postura por marcadores de desmentido, con negación ("no es falso") | Transparente y explicable; un modelo de inferencia textual exigiría pesos preentrenados |
 | Caché en dos etapas con compatibilidad de versión y enlaces | Un veredicto ajeno reutilizado es el peor error posible del caché |
 | Cliente HTTP con IP fijada, Host y SNI | Cierra el SSRF por DNS rebinding sin perder la validación del certificado |
+
+## Bot de WhatsApp (Fase 5)
+
+| Decisión | Motivo |
+| --- | --- |
+| El webhook solo autentica y encola; el análisis ocurre en el trabajador | Meta reintenta si no recibe 200 en pocos segundos; la verificación con búsqueda tarda de 10 a 20 s |
+| Publicación atómica con script Lua | Un fallo entre "marcar como recibido" y "encolar" no puede perder el mensaje |
+| El teléfono viaja aparte, con caducidad de 24 h, y se borra al responder | El stream y los fallidos no acumulan números; PostgreSQL solo guarda el seudónimo HMAC |
+| Restricciones únicas por id de mensaje en análisis y retroalimentación | La entrega "al menos una vez" no duplica análisis, respuestas ni votos |
+| Id del botón `retro:<tipo>:<uuid>` validado contra el dueño del análisis | Un usuario no puede votar sobre análisis ajenos; más robusto que "el último análisis" |
+| "No concluyente" se comunica como "no pude determinarlo" | No presentar una probabilidad cercana a 0,5 como si fuera un veredicto |
+| Un mensaje a la vez por trabajador | Modelos, OCR y búsquedas comparten poca memoria (el trabajador usa unos 520 MB) |
+| Lista blanca de hosts de Meta para descargar imágenes | El cliente lleva el token de acceso: nunca se envía a otro dominio |

@@ -1,6 +1,6 @@
 # Atajos de desarrollo. Ejecute "make ayuda" para ver los objetivos disponibles.
 .PHONY: ayuda instalar infraestructura migraciones detener pruebas pruebas-integracion calidad requisitos \
-	datos tokenizadores gatekeeper modelos evaluacion pipeline
+	datos tokenizadores gatekeeper modelos evaluacion pipeline bot detener-bot demo
 
 ayuda:
 	@echo "Entorno"
@@ -20,6 +20,10 @@ ayuda:
 	@echo "  modelos              Líneas base, Rama A y Rama B (alrededor de 1 h 30 min en CPU)"
 	@echo "  evaluacion           Tablas, figuras y diagnóstico de transferencia"
 	@echo "  pipeline             Todo lo anterior, en orden"
+	@echo "Bot (Fase 5)"
+	@echo "  bot                  API y trabajador en Docker (requiere credenciales de Meta en .env)"
+	@echo "  detener-bot          Detiene la API y el trabajador"
+	@echo "  demo                 Demo web en Gradio en http://127.0.0.1:7860"
 
 instalar:
 	uv sync
@@ -70,3 +74,13 @@ evaluacion:
 	uv run verificador diagnosticar-transferencia
 
 pipeline: datos tokenizadores gatekeeper modelos evaluacion
+
+bot:
+	docker compose --profile aplicacion up -d --build
+
+detener-bot:
+	docker compose --profile aplicacion stop api trabajador
+
+demo:
+	uv sync --extra demo
+	uv run verificador demo

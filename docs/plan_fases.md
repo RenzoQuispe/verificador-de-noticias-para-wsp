@@ -12,8 +12,8 @@ Plan de desarrollo incremental del verificador. Cada fase termina con un hito ve
 | 2 | Preprocesamiento, tokenización desde cero y Gatekeeper | ✅ Completa | 29/11 |
 | 3 | Modelos PyTorch y evaluación comparativa | ✅ Completa (falta XLM-R en Colab) | 30/11 |
 | 4 | Verificación externa, contexto y motor de fusión | ✅ Completa | 2/12 |
-| 5 | API, trabajadores asíncronos e integración con WhatsApp | ⏳ Siguiente | 3/12 – 5/12 |
-| Cierre | Pruebas de punta a punta, demo, análisis de errores, informe | Pendiente | 6/12 – 8/12 |
+| 5 | API, trabajadores asíncronos e integración con WhatsApp | ✅ Completa | 2/12 |
+| Cierre | Conexión con Meta, ensayo de la demo, análisis de errores, informe | ⏳ Siguiente | 3/12 – 8/12 |
 
 ## Fase 1: arquitectura y entorno base ✅
 
@@ -120,29 +120,41 @@ Limitaciones conocidas:
 - Los pesos de la fusión son reglas justificadas, no aprendidas: no hay datos etiquetados con
   evidencia web. Calibrarlos con los mensajes reales del equipo es trabajo futuro.
 
-## Fase 5: API, trabajadores asíncronos e integración con WhatsApp
+## Fase 5: API, trabajadores asíncronos e integración con WhatsApp ✅
 
 **Objetivo:** poner el sistema en funcionamiento como bot.
 
-Alcance previsto:
+Entregado:
 
-1. **FastAPI:** webhook de WhatsApp Cloud API (verificación GET y recepción POST con firma
-   `X-Hub-Signature-256`), límite de tamaño y endpoints de salud.
-2. **Cola:** productor y consumidor de Redis Streams con grupos de consumidores, reintentos con
-   `XAUTOCLAIM`, stream de fallidos e idempotencia por identificador de mensaje.
-3. **Persistencia:** modelos SQLAlchemy y migraciones de Alembic; números seudonimizados con
-   HMAC y retención limitada.
-4. **Respuesta explicable** en español con botones `Acertó`, `Error de análisis` y
-   `Falta contexto`, más una alternativa numérica (1, 2, 3).
-5. **Retroalimentación:** registro de reportes para *active learning* y futuros reentrenamientos.
-6. **Demo de respaldo en Gradio**, independiente de Meta y de la conexión a internet.
-7. OCR opcional de capturas con Tesseract (fuera del experimento "desde cero").
+1. **API FastAPI** (`puntos_entrada/api/aplicacion.py`): verificación del webhook (GET con token),
+   recepción con firma `X-Hub-Signature-256` sobre el cuerpo crudo y comparación en tiempo
+   constante, cuerpo leído por fragmentos con límite de tamaño, sondas `/salud` y `/salud/listo`.
+2. **Cola Redis Streams** (`infraestructura/cola/`): publicación atómica con un script Lua
+   (idempotencia, teléfono con caducidad y encolado en una sola operación), grupos de
+   consumidores, reclamo de pendientes con `XAUTOCLAIM`, stream de fallidos sin teléfono y recorte
+   solo de entradas ya confirmadas.
+3. **Trabajador** (`puntos_entrada/trabajadores/trabajador.py`): Gatekeeper, verificación,
+   respuesta explicable en español, botones `Acertó` / `Error de análisis` / `Falta contexto` con
+   el identificador del análisis, alternativa numérica 1/2/3, límite de solicitudes por usuario,
+   OCR opcional de capturas con Tesseract y retención aplicada una vez al día.
+4. **Persistencia** (migración `0002`): análisis y retroalimentación con restricciones únicas
+   por mensaje, de modo que las entregas repetidas no duplican análisis, respuestas ni votos.
+   El teléfono nunca se guarda: solo un seudónimo HMAC.
+5. **Aprendizaje activo:** `verificador exportar-aprendizaje-activo` genera el CSV de casos
+   marcados por los usuarios para reetiquetar y reentrenar.
+6. **Demo web en Gradio** (`verificador demo`), con la misma lógica que el bot.
+7. **Docker:** imagen de la aplicación (2,8 GB, casi todo PyTorch) con Tesseract, y servicios
+   `migraciones`, `api` y `trabajador` en el perfil `aplicacion` de `docker-compose.yml`.
 
 Criterios de aceptación:
 
-- Un mensaje enviado desde un número registrado recibe respuesta en el número de prueba de Meta.
-- Los botones registran la retroalimentación en PostgreSQL.
-- La demo de Gradio funciona sin servicios externos.
+- ✅ 205 pruebas (unitarias e integración con Redis y PostgreSQL reales).
+- ✅ Prueba de punta a punta local con una API Graph simulada: webhook firmado, encolado único
+  ante reintentos de Meta, respuesta con análisis y botones, retroalimentación guardada y ningún
+  teléfono en PostgreSQL ni en Redis al terminar.
+- ✅ La demo de Gradio funciona sin servicios externos (`--sin-red --sin-cache`).
+- ⏳ Respuesta real en WhatsApp: requiere la cuenta de Meta del equipo
+  ([guía](whatsapp_cloud_api.md)).
 
 ## Cierre: validación, informe y exposición
 

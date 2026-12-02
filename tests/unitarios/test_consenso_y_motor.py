@@ -172,3 +172,31 @@ def test_negacion_de_desmentido_no_contradice() -> None:
     )
 
     assert resumen_negado.evidencias_relevantes[0].postura is PosturaEvidencia.RESPALDA
+
+
+def test_negacion_directa_del_hecho_contradice() -> None:
+    afirmacion = "El agua de mar cura el cáncer, lo confirmó la OMS"
+    resumen = analizar_evidencia(
+        afirmacion,
+        [resultado("El agua de mar no cura ni frena el cáncer", "https://andina.pe/a")],
+        ["agua", "cura", "cancer", "mar"],
+        CATALOGO,
+    )
+
+    assert resumen.evidencias_relevantes[0].postura is PosturaEvidencia.CONTRADICE
+
+
+def test_verificador_sin_calificacion_explicita_se_toma_como_desmentido() -> None:
+    resumen = analizar_evidencia(
+        AFIRMACION,
+        [
+            resultado(
+                "Lo que sabemos del supuesto toque de queda del MINSA en Lima",
+                "https://chequeado.com/b",
+            )
+        ],
+        DISTINTIVAS,
+        CATALOGO,
+    )
+
+    assert resumen.evidencias_relevantes[0].postura is PosturaEvidencia.CONTRADICE
