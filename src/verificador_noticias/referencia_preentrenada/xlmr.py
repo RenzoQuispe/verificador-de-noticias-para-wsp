@@ -60,6 +60,16 @@ CONFIGURACIONES_POR_MODO = {
 }
 
 
+def limite_posiciones(modelo: Any) -> int:
+    """Máximo de fichas que admite el modelo. En la familia RoBERTa (incluido XLM-R) las
+    posiciones empiezan después del índice de relleno, por eso se restan dos: 514 → 512."""
+    configuracion = modelo.config
+    maximo = int(getattr(configuracion, "max_position_embeddings", 512))
+    if getattr(configuracion, "model_type", "") in ("xlm-roberta", "roberta"):
+        maximo -= 2
+    return maximo
+
+
 def _lotes(textos: list[str], tamano: int) -> list[list[str]]:
     return [textos[inicio : inicio + tamano] for inicio in range(0, len(textos), tamano)]
 
@@ -69,6 +79,7 @@ def predecir_xlmr(
     modelo: Any, tokenizador: Any, textos: list[str], longitud: int, dispositivo: torch.device
 ) -> npt.NDArray[np.float64]:
     modelo.eval()
+    longitud = min(longitud, limite_posiciones(modelo))
     probabilidades = []
     for lote in _lotes(textos, 32):
         entradas = tokenizador(
@@ -90,6 +101,7 @@ def ajustar_xlmr(
     tokenizador = AutoTokenizer.from_pretrained(IDENTIFICADOR_MODELO)
     modelo = AutoModelForSequenceClassification.from_pretrained(IDENTIFICADOR_MODELO, num_labels=2)
     modelo.to(dispositivo)
+    longitud_entrenamiento = min(configuracion.longitud_entrenamiento, limite_posiciones(modelo))
     optimizador = torch.optim.AdamW(
         modelo.parameters(),
         lr=configuracion.tasa_aprendizaje,
@@ -122,7 +134,7 @@ def ajustar_xlmr(
             entradas = tokenizador(
                 [textos[i] for i in indices],
                 truncation=True,
-                max_length=configuracion.longitud_entrenamiento,
+                max_length=longitud_entrenamiento,
                 padding=True,
                 return_tensors="pt",
             ).to(dispositivo)
