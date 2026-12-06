@@ -1,0 +1,17 @@
+{
+  "tipo": "rama_b",
+  "configuracion_modelo": {
+    "tamano_vocabulario": 16000,
+    "dimension_modelo": 256,
+    "numero_capas": 3,
+    "numero_cabezas": 4,
+    "dimension_red_densa": 512,
+    "tasa_dropout": 0.1,
+    "longitud_maxima": 256
+  },
+  "longitud_entrada": 128,
+  "umbral": 0.54,
+  "mejor_epoca": 1,
+  "modo": "espanol",
+  "semilla": 42
+}

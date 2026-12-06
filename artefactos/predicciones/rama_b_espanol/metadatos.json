@@ -1,0 +1,16 @@
+{
+  "nombre": "rama_b_espanol",
+  "familia": "rama_b",
+  "idioma_entrenamiento": "es",
+  "umbral": 0.54,
+  "descripcion": "Transformer desde cero, adaptación supervisada con el train en español",
+  "latencia": {
+    "p50_ms": 8.547715999156935,
+    "p95_ms": 12.857395650280523,
+    "media_ms": 8.893824030310498,
+    "cantidad_mediciones": 100.0
+  },
+  "parametros": {
+    "mejor_epoca": 1
+  }
+}

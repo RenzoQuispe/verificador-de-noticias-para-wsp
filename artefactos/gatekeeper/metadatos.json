@@ -1,0 +1,41 @@
+{
+  "parametros": {
+    "regularizacion_inversa": 4.0,
+    "ejemplos_entrenamiento": 4100,
+    "semilla": 42
+  },
+  "metricas": {
+    "validacion_grupos_f1_macro": 0.8924006465504386,
+    "validacion_grupos_precision_verificable": 0.8561946902654868,
+    "validacion_grupos_exhaustividad_verificable": 0.9439024390243902,
+    "validacion_grupos_cobertura_sin_incierto": 0.9121951219512195,
+    "validacion_grupos_exactitud_en_decididos": 0.929144385026738,
+    "validacion_exactitud_negativos_charla": 1.0,
+    "validacion_error_critico_negativos_charla": 0.0,
+    "validacion_exactitud_negativos_dificiles": 0.7375,
+    "validacion_error_critico_negativos_dificiles": 0.1,
+    "validacion_exactitud_negativos_spam_comercial": 0.6111111111111112,
+    "validacion_error_critico_negativos_spam_comercial": 0.2777777777777778,
+    "validacion_exactitud_news_commentary": 0.9101123595505618,
+    "validacion_error_critico_news_commentary": 0.07865168539325842,
+    "validacion_exactitud_oracion_corpus": 0.8679245283018868,
+    "validacion_error_critico_oracion_corpus": 0.07547169811320754,
+    "validacion_exactitud_positivos_afirmaciones_cortas": 1.0,
+    "validacion_error_critico_positivos_afirmaciones_cortas": 0.0,
+    "validacion_exactitud_positivos_cadenas": 1.0,
+    "validacion_error_critico_positivos_cadenas": 0.0,
+    "validacion_exactitud_tatoeba": 0.8214285714285714,
+    "validacion_error_critico_tatoeba": 0.10714285714285714,
+    "validacion_exactitud_tatoeba_compuesto": 0.98125,
+    "validacion_error_critico_tatoeba_compuesto": 0.0125,
+    "validacion_exactitud_titular_corpus": 0.9407407407407408,
+    "validacion_error_critico_titular_corpus": 0.037037037037037035,
+    "control_f1_macro": 0.8749218261413383,
+    "control_precision_verificable": 0.8947368421052632,
+    "control_exhaustividad_verificable": 0.85,
+    "control_cobertura_sin_incierto": 0.9,
+    "control_exactitud_en_decididos": 0.9166666666666666
+  },
+  "umbral_verificable": 0.6,
+  "umbral_no_verificable": 0.4
+}

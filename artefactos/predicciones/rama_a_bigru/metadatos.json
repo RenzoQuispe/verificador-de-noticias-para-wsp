@@ -1,0 +1,16 @@
+{
+  "nombre": "rama_a_bigru",
+  "familia": "rama_a",
+  "idioma_entrenamiento": "es",
+  "umbral": 0.48000000000000004,
+  "descripcion": "BiGRU con atención y estilometría, desde cero en español",
+  "latencia": {
+    "p50_ms": 26.560761998553062,
+    "p95_ms": 40.18724974703218,
+    "media_ms": 27.981923890474718,
+    "cantidad_mediciones": 100.0
+  },
+  "parametros": {
+    "mejor_epoca": 5
+  }
+}

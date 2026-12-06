@@ -1,0 +1,16 @@
+{
+  "nombre": "control_estilometria",
+  "familia": "linea_base",
+  "idioma_entrenamiento": "es",
+  "umbral": 0.7000000000000001,
+  "descripcion": "Control de atajos: regresión logística sobre los 16 rasgos estilométricos",
+  "latencia": {
+    "p50_ms": 4.264757000782993,
+    "p95_ms": 9.013867898465831,
+    "media_ms": 4.76098057035415,
+    "cantidad_mediciones": 100.0
+  },
+  "parametros": {
+    "regularizacion_inversa": 0.25
+  }
+}

@@ -1,0 +1,48 @@
+# Mensajes de control redactados a mano, distintos de las plantillas y nunca usados en el
+# entrenamiento. Sirven como prueba de humo; la evaluación real se hace con mensajes de WhatsApp
+# etiquetados por el equipo (datos/etiquetado/gatekeeper_mensajes_reales.csv).
+version: 1
+
+verificables:
+  - "Cuidado, están clonando cuentas de WhatsApp con un código de seis dígitos, ya hay muchas víctimas"
+  - "Según la OMS el agua de mar cura la covid, tómenla en ayunas"
+  - "El alcalde anunció que el Metropolitano será gratis todo diciembre"
+  - "Mi primo trabaja en el hospital y dice que ya no hay camas UCI en Arequipa"
+  - "La selección peruana jugará el mundial porque descalificaron a Chile"
+  - "Mañana suben los precios del pan a un sol la unidad"
+  - "Aprobaron la ley que permite retirar el 100 % de la CTS"
+  - "Ha muerto el cantante de la cumbia más famoso del país, lo confirmó su familia"
+  - "Están regalando canastas en la municipalidad de Villa El Salvador, solo lleven su DNI"
+  - "Las elecciones se postergaron hasta junio por decisión del JNE"
+  - "Un niño de 12 años ingresó a la UNI con el primer puesto"
+  - "El dólar llegará a 5 soles la próxima semana según economistas"
+  - "Encontraron un meteorito en Moquegua que tiene oro puro"
+  - "Banco de la Nación cobrará comisión por cada retiro desde enero"
+  - "El ministro dijo que el agua potable de Lima tiene plomo"
+  - "Prohibirán el uso de bolsas plásticas en todos los mercados desde el lunes"
+  - "Hubo un apagón total en Piura y saquearon tiendas"
+  - "Los médicos de EsSalud entran en huelga indefinida desde mañana"
+  - "Se descubrió que el limón con bicarbonato cura el cáncer"
+  - "La PNP dará multas de 500 soles por no llevar mascarilla en buses"
+
+no_verificables:
+  - "Hola chicos, ¿todo bien por allá?"
+  - "Jajajaja me muero con ese video"
+  - "¿Alguien quiere ir al cine el sábado?"
+  - "Buenas tardes, ¿a qué hora salimos?"
+  - "Te mando un abrazo enorme"
+  - "Llévate una casaca que hace frío"
+  - "¿Qué tal te fue en el examen?"
+  - "Ya pagué mi parte de la cuota"
+  - "Me encanta esta canción 🎶"
+  - "Ok, entonces nos vemos allá"
+  - "Pucha, se me olvidó por completo"
+  - "Qué pena que no pudiste venir"
+  - "¿Cuánto cuesta el envío a provincia?"
+  - "Vendo bicicleta casi nueva, interesados al privado"
+  - "Bendecido inicio de semana para todos"
+  - "Ya, mañana conversamos con calma"
+  - "¿Me ayudas con la tarea de matemáticas?"
+  - "Estoy de acuerdo contigo"
+  - "Qué frío hace hoy en Lima"
+  - "Felicidades por tu graduación!!"

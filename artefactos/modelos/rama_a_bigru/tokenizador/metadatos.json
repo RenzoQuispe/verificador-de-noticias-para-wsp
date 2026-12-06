@@ -1,0 +1,21 @@
+{
+  "nombre": "rama_a_bpe_es",
+  "algoritmo": "bpe",
+  "tamano_vocabulario_objetivo": 8000,
+  "numero_textos_entrenamiento": 692,
+  "huella_corpus_sha256": "cde1fa981aead5256fc63e3d52a83793e1a0e29c1414d3b256fb375c41a62d7f",
+  "semilla": 42,
+  "fecha_entrenamiento": "2026-12-06T00:43:36.356798+00:00",
+  "fichas_especiales": [
+    "[PAD]",
+    "[UNK]",
+    "[CLS]",
+    "[SEP]",
+    "[MASK]",
+    "<numero>",
+    "<url>",
+    "<correo>",
+    "<telefono>",
+    "<mencion>"
+  ]
+}

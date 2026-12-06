@@ -1,0 +1,16 @@
+.venv
+.git
+.env
+.env.*
+datos
+demo_web/node_modules
+mlruns
+mlartifacts
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+tests
+docs
+*.zip
+*.log

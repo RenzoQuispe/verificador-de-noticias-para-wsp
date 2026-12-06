@@ -1,0 +1,5 @@
+{
+  "nombre": "linea_base_tfidf",
+  "regularizacion_inversa": 16.0,
+  "umbral": 0.41000000000000003
+}

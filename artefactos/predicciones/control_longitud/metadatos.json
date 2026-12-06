@@ -1,0 +1,16 @@
+{
+  "nombre": "control_longitud",
+  "familia": "linea_base",
+  "idioma_entrenamiento": "es",
+  "umbral": 0.51,
+  "descripcion": "Control de atajos: regresión logística sobre la longitud del texto",
+  "latencia": {
+    "p50_ms": 1.159446001111064,
+    "p95_ms": 2.3394704046950205,
+    "media_ms": 1.3209816605376545,
+    "cantidad_mediciones": 100.0
+  },
+  "parametros": {
+    "regularizacion_inversa": 0.25
+  }
+}

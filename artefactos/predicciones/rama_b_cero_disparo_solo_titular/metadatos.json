@@ -1,0 +1,14 @@
+{
+  "nombre": "rama_b_cero_disparo_solo_titular",
+  "familia": "rama_b",
+  "idioma_entrenamiento": "en",
+  "umbral": 0.45,
+  "descripcion": "Transformer desde cero, ajustado con LIAR (inglés), evaluado sin datos españoles; entrada: solo titular",
+  "latencia": {
+    "p50_ms": 4.387212000438012,
+    "p95_ms": 5.4641240494675,
+    "media_ms": 4.518331829603994,
+    "cantidad_mediciones": 100.0
+  },
+  "parametros": {}
+}

@@ -1,0 +1,67 @@
+# Entornos y cachés de Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Secretos: solo se versiona la plantilla
+.env
+.env.*
+!.env.example
+
+# Datos: se regeneran con "verificador descargar-datos" y "verificador preparar-datos".
+# datos/etiquetado/ y datos/crudos/casos_peru/ contienen mensajes reales y datos personales
+# (Ley N.° 29733): nunca deben subirse al repositorio.
+datos/*
+!datos/.gitkeep
+!datos/README.md
+
+# Artefactos: se versionan los modelos de inferencia y métricas para despliegue en Render.
+artefactos/*
+!artefactos/.gitkeep
+!artefactos/evaluacion/
+!artefactos/gatekeeper/
+!artefactos/modelos/
+!artefactos/predicciones/
+mlruns/
+mlartifacts/
+
+# Dependencias de Node del frontend
+node_modules/
+
+# Documentación local y entregables (se mantienen solo en local)
+*.md
+informe_final_overleaf/
+docs/articulo_ieee.*
+docs/presentacion.*
+docs/capturas/
+docs/guia_entrega_codigo.md
+docs/referencias.bib
+
+# Paquetes intercambiados con Colab (predicciones de XLM-R, proyecto comprimido)
+*.zip
+
+# Registros de ejecución
+*.log
+
+# Cuadernos, editores y sistema operativo
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Metadatos que Windows agrega a los archivos descargados y copiados a WSL
+*:Zone.Identifier
+
+# Informe final (Typst y PDF): lleva nombres y códigos del equipo, no va al repositorio público
+informe_final/
+
+# Capturas y registros de las pruebas de interfaz con Playwright
+.playwright-mcp/

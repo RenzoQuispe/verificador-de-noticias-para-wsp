@@ -1,0 +1,60 @@
+# WhatsApp no oficial (WAHA) para la demo. Archivo aparte para que sus variables obligatorias no
+# afecten a quien usa Cloud API. Ver docs/whatsapp_waha.md. Se levanta con:
+#   docker compose -f docker-compose.yml -f docker-compose.waha.yml --profile aplicacion up -d
+# (o "make bot-waha"). El puerto se publica solo en 127.0.0.1.
+
+services:
+  # Se vincula a un número de repuesto escaneando un QR; va contra los términos de WhatsApp y el
+  # número puede ser bloqueado.
+  waha:
+    image: devlikeapro/waha:gows-2026.11.1
+    restart: unless-stopped
+    dns: [1.1.1.1, 8.8.8.8]
+    environment:
+      # GOWS habla con WhatsApp por WebSocket, sin navegador: usa mucha menos memoria que WEBJS.
+      WHATSAPP_DEFAULT_ENGINE: GOWS
+      WHATSAPP_START_SESSION: ${VERIFICADOR_WHATSAPP__WAHA_SESION:-default}
+      WAHA_API_KEY: ${VERIFICADOR_WHATSAPP__WAHA_CLAVE_API:?Defina VERIFICADOR_WHATSAPP__WAHA_CLAVE_API en .env}
+      WAHA_API_KEY_EXCLUDE_PATH: ping,health
+      WAHA_DASHBOARD_USERNAME: ${WAHA_PANEL_USUARIO:-admin}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_PANEL_CONTRASENA:?Defina WAHA_PANEL_CONTRASENA en .env}
+      WHATSAPP_SWAGGER_USERNAME: ${WAHA_PANEL_USUARIO:-admin}
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_PANEL_CONTRASENA}
+      # Solo eventos "message" (entrantes), firmados con HMAC-SHA512 y reintentados si la API
+      # no responde. Por defecto apunta al servicio "api" de esta misma red.
+      WHATSAPP_HOOK_URL: ${WAHA_URL_WEBHOOK:-http://api:8000/webhook/waha}
+      WHATSAPP_HOOK_EVENTS: message
+      WHATSAPP_HOOK_HMAC_KEY: ${VERIFICADOR_WHATSAPP__WAHA_SECRETO_WEBHOOK:?Defina VERIFICADOR_WHATSAPP__WAHA_SECRETO_WEBHOOK en .env}
+      WHATSAPP_HOOK_RETRIES_POLICY: exponential
+      WHATSAPP_HOOK_RETRIES_DELAY_SECONDS: "2"
+      WHATSAPP_HOOK_RETRIES_ATTEMPTS: "4"
+      # El bot no debe leer grupos, estados, canales ni difusiones.
+      WAHA_SESSION_CONFIG_IGNORE_GROUPS: "True"
+      WAHA_SESSION_CONFIG_IGNORE_STATUS: "True"
+      WAHA_SESSION_CONFIG_IGNORE_CHANNELS: "True"
+      WAHA_SESSION_CONFIG_IGNORE_BROADCAST: "True"
+      # Solo se descargan imágenes (para el OCR) y se borran a los 3 minutos.
+      WAHA_EVENTS_DOWNLOAD_MEDIA_MIMETYPES: image
+      WHATSAPP_FILES_LIFETIME: "180"
+      WAHA_BASE_URL: http://waha:3000
+      WAHA_CLIENT_DEVICE_NAME: Verificador de noticias
+      WAHA_PRINT_QR: "True"
+      TZ: America/Lima
+    ports:
+      - "127.0.0.1:${WAHA_PUERTO_HOST:-3000}:3000"
+    # Permite usar la API ejecutada fuera de Docker: WAHA_URL_WEBHOOK=http://host.docker.internal:8000/webhook/waha
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # La sesión vinculada equivale a una credencial de la cuenta: no sale del volumen.
+      - sesiones_waha:/app/.sessions
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:3000/ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    mem_limit: 768m
+
+volumes:
+  sesiones_waha:

@@ -1,0 +1,16 @@
+{
+  "nombre": "linea_base_tfidf",
+  "familia": "linea_base",
+  "idioma_entrenamiento": "es",
+  "umbral": 0.41000000000000003,
+  "descripcion": "TF-IDF de unigramas y bigramas con regresión logística (línea base del informe)",
+  "latencia": {
+    "p50_ms": 2.266335501190042,
+    "p95_ms": 4.22847395275312,
+    "media_ms": 2.510128270005225,
+    "cantidad_mediciones": 100.0
+  },
+  "parametros": {
+    "regularizacion_inversa": 16.0
+  }
+}

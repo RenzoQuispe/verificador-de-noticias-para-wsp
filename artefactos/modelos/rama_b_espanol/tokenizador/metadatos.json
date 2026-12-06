@@ -1,0 +1,26 @@
+{
+  "nombre": "rama_b_unigram_en_es",
+  "algoritmo": "unigram",
+  "tamano_vocabulario_objetivo": 16000,
+  "numero_textos_entrenamiento": 99110,
+  "huella_corpus_sha256": "4f792c322a11a76408cf40dee922a9452eacf628837215c6c55d677218c615f7",
+  "semilla": 42,
+  "fecha_entrenamiento": "2026-12-06T00:43:42.934084+00:00",
+  "fichas_especiales": [
+    "[PAD]",
+    "[UNK]",
+    "[CLS]",
+    "[SEP]",
+    "[MASK]",
+    "<numero>",
+    "<url>",
+    "<correo>",
+    "<telefono>",
+    "<mencion>"
+  ],
+  "numero_textos_por_idioma": {
+    "en": 53621,
+    "es": 45489
+  },
+  "quitar_tildes": false
+}
